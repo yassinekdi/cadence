@@ -14,19 +14,21 @@ import kotlin.math.min
 /** Microphone, then TinyASR, then the rules, on one thread. [run] runs a step, [look] tells what is on screen,
  * [ended] is told when listening stops. */
 class Listener(private val context: Context, private val apps: Apps, private val run: (Step) -> Unit,
-    private val look: () -> OnScreen, private val ended: () -> Unit) {
+    private val look: () -> OnScreen?, private val ended: () -> Unit) {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var tiny: Tiny
     private val files = context.getExternalFilesDir(null)
     /** Null when nothing may be saved (D74). */
     private var saver: Saver? = null
     @Volatile private var listening = false
+    @Volatile private var ending = ""
 
     init { worker.execute { tiny = Tiny(context); apps.load() } }
 
     /** [recording]: a WAV file to hear instead of the microphone, for tests. */
     fun start(recording: File? = null) {
         listening = true
+        ending = "sound ended"
         // Opened now, so that nothing said while the models load is lost
         val source = if (recording == null) Microphone() else Recording(recording)
         worker.execute {
@@ -42,8 +44,9 @@ class Listener(private val context: Context, private val apps: Apps, private val
         }
     }
 
-    fun stop() { listening = false }
-    fun close() { stop(); worker.shutdown() }
+    /** [why]: for the log. */
+    fun stop(why: String) { ending = why; listening = false }
+    fun close() { stop("service off"); worker.shutdown() }
 
     /** A step that ran. Times in ms since the phone started. */
     private class Ran(val step: Step, val recognized: Double, val decided: Double, val acted: Double)
@@ -57,6 +60,9 @@ class Listener(private val context: Context, private val apps: Apps, private val
         /** When the audio started. The smallest value is the right one: the others include waiting. */
         var origin = Double.MAX_VALUE
         var wasPaused = listOf(false, false)
+        var tries = 0
+        /** Computing time since the last text, to know what makes the phone late. */
+        var speechMs = 0.0
         tiny.start()
         write("start", "apps" to JSONObject(apps.list.associate { it.name to it.also }))
         try {
@@ -65,19 +71,27 @@ class Listener(private val context: Context, private val apps: Apps, private val
                 val time = samples / 16000.0
                 saver?.hear(piece)
                 origin = min(origin, now() - time * 1000)
+                val before = now()
                 val changed = tiny.feed(piece, time)
+                speechMs += now() - before
                 val heard = tiny.heard(time)
                 val paused = heard.map { it.paused }
                 if (changed || paused != wasPaused) {
                     val recognized = now()
-                    if (changed) write("text", "at" to time, "late_ms" to recognized - origin - time * 1000,
-                        "fr" to heard[0].words.joinToString(" "), "en" to heard[1].words.joinToString(" "))
-                    for (step in sentence.hear(heard, apps.list)) {
-                        val decided = now()
+                    val steps = sentence.hear(heard, apps.list)
+                    val decided = now()
+                    if (changed) {
+                        write("text", "at" to time, "late_ms" to recognized - origin - time * 1000, "speech_ms" to speechMs,
+                            "rules_ms" to decided - recognized, "fr" to heard[0].words.joinToString(" "), "en" to heard[1].words.joinToString(" "))
+                        speechMs = 0.0
+                    }
+                    if (sentence.tries > tries) lastCommand = time   // a missed command also counts (D79)
+                    tries = sentence.tries
+                    for (step in steps) {
                         run(step)
                         ran += Ran(step, recognized, decided, now())
                         if (step.answer.out == Out.ACT) lastCommand = time
-                        if (step.answer.action == "stop") return
+                        if (step.answer.action == "stop") { ending = "stop said"; return }
                     }
                     wasPaused = paused
                 }
@@ -90,13 +104,15 @@ class Listener(private val context: Context, private val apps: Apps, private val
                     write("over", "at" to time)
                     saver?.sentenceOver()
                     sentence.end()
+                    tries = 0
                     tiny.texts.forEach { it.clear() }
                 }
-                if (time - lastCommand > QUIET) return
+                // Not in the middle of a sentence, unless the talk goes on (D79)
+                if (time - lastCommand > if (paused.all { it }) QUIET else QUIET + 10) { ending = "no command"; return }
             }
         } finally {
             report(ran, origin)
-            write("end")
+            write("end", "why" to ending)
             tiny.stop()
         }
     }

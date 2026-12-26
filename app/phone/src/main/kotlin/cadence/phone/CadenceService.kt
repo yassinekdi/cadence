@@ -18,7 +18,7 @@ class CadenceService : AccessibilityService() {
     private var listening = false
 
     private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) { listener?.stop() }   // never while locked (D32)
+        override fun onReceive(c: Context, i: Intent) { listener?.stop("locked") }   // never while locked (D32)
     }
     /** Tests: hears a file of the app's folder instead of the microphone. Only adb can send this (DUMP permission). */
     private val play = object : BroadcastReceiver() {
@@ -29,7 +29,7 @@ class CadenceService : AccessibilityService() {
         on = true
         apps = Apps(this)
         listener = Listener(this, apps, ::run, ::look) { mainExecutor.execute { listening = false; display?.listening(false) } }
-        display = Display(this) { if (listening) listener?.stop() else start() }
+        display = Display(this) { if (listening) listener?.stop("tapped") else start() }
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         registerReceiver(play, IntentFilter("cadence.PLAY"), "android.permission.DUMP", null, RECEIVER_EXPORTED)
     }
@@ -44,8 +44,9 @@ class CadenceService : AccessibilityService() {
         listener?.start(recording)
     }
 
-    private fun look(): OnScreen {
-        val root = rootInActiveWindow ?: return OnScreen(null, true)
+    /** Null when the screen can't be read. */
+    private fun look(): OnScreen? {
+        val root = rootInActiveWindow ?: return null
         fun secret(n: AccessibilityNodeInfo): Boolean = n.isPassword || (0 until n.childCount).any { i -> n.getChild(i)?.let(::secret) == true }
         return OnScreen(root.packageName?.toString(), secret(root))
     }

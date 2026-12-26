@@ -22,6 +22,7 @@ At each new word, the system gives one output:
 | Go back | go back | retour, reviens en arrière | the command is complete |
 | Go home | go home | accueil, va à l'accueil | the command is complete |
 | Scroll down/up | scroll down, scroll up | descends, remonte, fais défiler vers le bas/haut | the direction is known |
+| Close (goes home, D77) | close, close [app] | ferme, ferme [app] | at the pause, because "ferme la porte" may follow |
 | Open app | open [app] | ouvre [app] | exactly one installed app can still match; if a full name is also the start of another ("Google", "Google Maps"), at the pause |
 | Tap element | tap [element] | appuie sur [element] | exactly one element on screen can still match; same pause rule as apps |
 | Type text | type [text] | écris [text] | PREPARE from the first word, ACT at the pause |
@@ -33,7 +34,7 @@ At each new word, the system gives one output:
 | Send what is written | send | envoie | never directly: when a written message is on screen and no question is, PREPARE at the pause ("a message to..." may follow), then confirmation (D51) |
 | Call | call [contact] | appelle [contact] | never directly: PREPARE, then confirmation |
 | Undo | undo, no (just after an action) | annule, non (just after an action) | "undo"/"annule": at the pause, because "everything"/"tout" may follow. "no"/"non": at the pause, because a correction may follow |
-| Stop | stop | stop | immediately |
+| Stop | stop | stop | immediately, whatever comes before (D77) |
 | Confirm | yes, go, call, send | oui, vas-y, appelle, envoie | only when a question is on screen (D39): immediately for "yes", "oui", "vas-y". At the pause for the others, because "call Marie" or "go back" may follow (D68) |
 | Cancel | no | non | at the pause, only when a question is on screen (D39) |
 
@@ -68,7 +69,7 @@ Example: "open Maps and search for coffee" (D22).
 Rules:
 
 - CANNOT is given at the pause, never earlier: the name may be unfinished or still being corrected by speech recognition.
-- Never replace the request with the closest match.
+- Never replace the request with the closest match, except to open an app: a close enough name is accepted, if no other app is close (D78).
 - The reason is shown on screen as a short text, not spoken (D4, D19). See [experience.md](experience.md).
 
 | Case | Example | Shown to the user |

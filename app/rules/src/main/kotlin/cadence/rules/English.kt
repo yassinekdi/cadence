@@ -22,7 +22,7 @@ private val FOR = words("for four")
 private val TO = words("to two too")
 
 private val VOCABULARY = Vocabulary(
-    verbs = OPEN + TAP + TOUCH + TYPE + CALL + TURN + UP + DOWN + UNSUPPORTED + OTHER,
+    verbs = OPEN + "close" + TAP + TOUCH + TYPE + CALL + TURN + UP + DOWN + UNSUPPORTED + OTHER,
     yes = words("yes yeah yep"),
     yesAlone = phrases("go", "go ahead"),
     send = words("send"),
@@ -47,6 +47,8 @@ private val VOCABULARY = Vocabulary(
     all = words("everything all"),
     durations = ENGLISH_DURATIONS,
 )
+
+internal val ENGLISH_VERBS = VOCABULARY.verbs
 
 internal class English(state: State) : Reader(state, VOCABULARY) {
     override fun isText(w: List<Word>) = w[0].key in TYPE || w[0].key == "search" || w[0].key == "text"
@@ -73,6 +75,7 @@ internal class English(state: State) : Reader(state, VOCABULARY) {
                 else -> null
             }
             "volume" -> if (next in setOf("up", "down")) act("volume_$next") else null
+            "close" -> close(rest, pause)
             in OPEN -> open(rest, pause, sure = verb != "start")
             in TAP -> tap(rest, pause, sure = true)
             in TOUCH -> tap(rest, pause, sure = next == "on")

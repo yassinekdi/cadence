@@ -82,7 +82,13 @@ Built on the emulator, then tried by the user on the phone.
 - Deciding and acting take a few ms. Nearly all the delay is speech recognition, to be measured on the Pixel 6a
 - TinyASR sometimes keeps words open for over 2 s after a silence. If they were misheard, the next command is added to them and lost ("Bill back. Go home."). They are now cleared after 2 s of silence in any case (D73)
 - The switch "Help improve Cadence" (D74): one sound file and one text file per listening session, copied with `scripts/app.sh <device> collect`. Nothing is saved while a password field is on screen. Banking apps are not recognized yet: their list comes with stage 4 (D32)
-- Left: the user's test on the Pixel 6a, and the delays there
+
+**First test by the user on the Pixel 6a (2026-12-27),** 13 sessions with people talking around:
+
+- Commands said after other talk were ignored, close names were not found, and listening stopped during repeated tries. Fixed in D77 to D79. On the saved texts, every command that ran before still runs, and 9 more do
+- The phone fell up to 7.5 s behind during long talk, because the rules read everything again for each app at each word. On the same recording, it is now about 0.4 s late. TinyASR alone still takes 86% of the time during continuous talk, so there is little margin
+- From the end of the word to the action, before these fixes: 502 ms for half of the 13 commands with a usable time. The 300 ms target (D45) is not reached
+- Left: longer use of the new version by the user, then the delays again, and the targets (D45)
 - Then: sort the saved sentences (Q12) and split them between test and training (D75)
 
 **Done when:** the user has tried it, the delay is measured, and we know how to handle words that change.

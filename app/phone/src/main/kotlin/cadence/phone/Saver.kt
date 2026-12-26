@@ -13,22 +13,28 @@ class OnScreen(val app: String?, val secret: Boolean)
 
 /** Saves one listening session, if the user agreed (D74): name.wav with all the sound, name.jsonl with what was heard and
  * done. Both are named .part until they are complete. Called from the listening thread. */
-class Saver(folder: File, private val look: () -> OnScreen) {
+class Saver(folder: File, private val look: () -> OnScreen?) {
     private val name = System.currentTimeMillis().toString()
     private val sound = File(folder.apply { mkdirs(); makeRoom(this, LIMIT) }, "$name.wav")
     private val events = File(folder, "$name.jsonl")
     private val soundOut = BufferedOutputStream(FileOutputStream(part(sound))).apply { write(ByteArray(44)) }
     private val eventsOut = part(events).bufferedWriter()
     private var bytes = 0
-    @Volatile private var screen = tryLook()
+    private var unreadable = 0
+    @Volatile private var screen = OnScreen(null, true)
     /** Part of the current sentence was said on a secret screen: its text may come later, and is not saved either. */
     private var secretSentence = false
     private val watch = Executors.newSingleThreadScheduledExecutor().apply {
-        scheduleWithFixedDelay({ screen = tryLook() }, 300, 300, TimeUnit.MILLISECONDS)
+        scheduleWithFixedDelay({ update() }, 300, 300, TimeUnit.MILLISECONDS)
     }
 
-    /** When the screen can't be read, it may be secret. */
-    private fun tryLook() = runCatching(look).getOrDefault(OnScreen(null, true))
+    /** The screen can't be read for a moment while an app opens. If that lasts, it may be secret. */
+    private fun update() {
+        val seen = runCatching(look).getOrNull()
+        unreadable = if (seen == null) unreadable + 1 else 0
+        if (seen != null) screen = seen else if (unreadable > 3) screen = OnScreen(null, true)
+    }
+    init { update() }
 
     private fun part(file: File) = File(file.path + ".part")
 

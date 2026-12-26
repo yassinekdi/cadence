@@ -2,6 +2,7 @@ package cadence.rules
 
 // Verbs, with the spellings speech recognition gives to words that sound the same
 private val OPEN = words("ouvre ouvres ouvrez ouvrent lance lances lancez demarre")
+private val CLOSE = words("ferme fermes fermez fermer")
 private val GO = words("va vas retourne retournes reviens revient affiche")
 private val TAP = words("appuie appuies appui appuis appuyez appuyer clique cliques clic cliquez touche selectionne")
 private val TYPE = words("ecris ecrit ecrits ecrivez tape tapes")
@@ -26,7 +27,7 @@ private val MESSAGE = words("message messages sms texto")
 private val PHONE_THINGS = words("wifi wi-fi bluetooth gps son luminosite alarme")
 
 private val VOCABULARY = Vocabulary(
-    verbs = OPEN + GO + TAP + TYPE + SEARCH + CALL + SEND + UP + DOWN + SCROLL_DOWN + LIGHT_ON + LIGHT_OFF + UNSUPPORTED + OTHER,
+    verbs = OPEN + CLOSE + GO + TAP + TYPE + SEARCH + CALL + SEND + UP + DOWN + SCROLL_DOWN + LIGHT_ON + LIGHT_OFF + UNSUPPORTED + OTHER,
     yes = words("oui ouais vas-y"),
     yesAlone = phrases("vas y"),
     send = SEND,
@@ -53,6 +54,8 @@ private val VOCABULARY = Vocabulary(
     durations = FRENCH_DURATIONS,
 )
 
+internal val FRENCH_VERBS = VOCABULARY.verbs
+
 internal class French(state: State) : Reader(state, VOCABULARY) {
     override fun isText(w: List<Word>) = w[0].key in TYPE || w[0].key in SEARCH || w[0].key in SEND && w.take(4).any { it.key in MESSAGE }
 
@@ -66,6 +69,7 @@ internal class French(state: State) : Reader(state, VOCABULARY) {
             in UP, in DOWN -> volume(verb in UP, rest, pause)
             in LIGHT_ON, in LIGHT_OFF -> light(verb in LIGHT_ON, rest, pause)
             in OPEN -> open(rest, pause, sure = true)
+            in CLOSE -> close(rest, pause)
             in GO -> if (verb == "affiche") open(rest, pause, sure = false)
                 else if (rest.firstOrNull()?.key in setOf("dans", "sur")) open(rest.drop(1), pause, sure = false) else null
             in TAP -> tap(rest, pause, sure = rest.firstOrNull()?.key == "sur")

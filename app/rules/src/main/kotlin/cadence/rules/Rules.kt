@@ -16,7 +16,18 @@ data class State(
 
 data class Screen(val app: String, val elements: List<Element>)
 data class Element(val id: Int, val type: String, val text: String)
-data class App(val name: String, val also: List<String>)
+data class App(val name: String, val also: List<String>) {
+    // Kept, because every word is compared with every app
+    internal val sounds by lazy { (also + name).map(::joined) }
+    private val likenessKeys by lazy { (also + name).map(::likenessKey) }
+    private val firstWord by lazy { likenessKey(name.split(' ', '\u00a0').first()) }
+
+    /** From 0 to 1: how close [heard] is to one of the names, or to the first word of the name ("Yahoo" for "Yahoo Mail"). */
+    internal fun likeness(heard: String): Double {
+        val key = likenessKey(heard)
+        return maxOf(likenessKeys.maxOf { alike(key, it) }, 0.99 * alike(key, firstWord))
+    }
+}
 data class Contact(val name: String, val phone: String?)
 /** [waiting]: "Call?" or "Send?" is on screen. */
 data class PastAction(val action: String, val waiting: Boolean)

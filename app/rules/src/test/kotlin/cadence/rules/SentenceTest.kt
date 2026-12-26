@@ -4,7 +4,8 @@ import kotlin.test.*
 
 class SentenceTest {
     private val apps = listOf(App("Maps", listOf("Google Maps")), App("Google", emptyList()), App("Messages", emptyList()),
-        App("Telegram", emptyList()), App("Chrome", emptyList()), App("Appareil photo", listOf("Camera")))
+        App("Telegram", emptyList()), App("Chrome", emptyList()), App("Appareil photo", listOf("Camera")),
+        App("Gmail", emptyList()), App("Yahoo\u00a0Mail", emptyList()), App("Drive", emptyList()))
     private val sentence = Sentence(setOf("open_app", "go_back", "go_home", "stop"))
 
     /** What runs when this is heard: "app" for an app, "?name" when it is not found, otherwise the action. */
@@ -18,6 +19,39 @@ class SentenceTest {
         assertEquals(emptyList(), hear("Ouvre Maps s'il te plaît.", paused = true))
     }
     @Test fun `several words at once`() = assertEquals(listOf("Maps"), hear("Ouvre Maps et"))
+    @Test fun `a new sentence is read afresh`() {
+        assertEquals(listOf("Drive"), hear("Il fait beau. Ouvre Drive."))
+        assertEquals(listOf("go_back"), hear("Il fait beau. Ouvre Drive. Oui, je crois. Retour."))
+        assertEquals(emptyList(), hear("Il fait beau. Ouvre Drive. Oui, je crois. Retour. Ah."))
+    }
+    @Test fun `a full stop inside a command does not cut it`() = assertEquals(listOf("Maps"), hear("Ouvre. Maps"))
+    @Test fun `stop always stops`() {
+        assertEquals(listOf("stop"), hear("Ferme stop"))
+        sentence.end()
+        assertEquals(listOf("stop"), hear("${"bla ".repeat(60)}stop"))
+    }
+    @Test fun `close goes home, but not for a door`() {
+        assertEquals(emptyList(), hear("Ferme"))
+        assertEquals(listOf("go_home"), hear("Ferme", paused = true))
+        sentence.end()
+        assertEquals(listOf("go_home"), hear("Ferme Telegram", paused = true))
+        sentence.end()
+        assertEquals(emptyList(), hear("Ferme la porte", paused = true))
+    }
+    @Test fun `close names, only at the silence`() {
+        for ((heard, app) in listOf("Yahou" to "Yahoo\u00a0Mail", "Yahoo" to "Yahoo\u00a0Mail", "J-mail" to "Gmail", "Jimmy" to "Gmail", "GML" to "Gmail")) {
+            assertEquals(emptyList(), hear("Ouvre $heard"))
+            assertEquals(listOf(app), hear("Ouvre $heard", paused = true))
+            sentence.end()
+        }
+        assertEquals(listOf("?fenêtre"), hear("Ouvre la fenêtre", paused = true))
+    }
+    @Test fun `missed commands are counted, talk is not`() {
+        hear("Il pleut. Ouvre machin.")
+        assertEquals(1, sentence.tries)
+        hear("Il pleut. Ouvre machin. Oui.")
+        assertEquals(1, sentence.tries)
+    }
     @Test fun `an article before the name`() = assertEquals(listOf("Appareil photo"), hear("Ouvre l'appareil photo."))
     @Test fun `two commands`() = assertEquals(listOf("Chrome", "go_back"), hear("Ouvre Chrome et retour"))
     @Test fun `a word that changes opens the other app`() {

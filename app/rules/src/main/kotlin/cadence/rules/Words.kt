@@ -26,3 +26,28 @@ fun sound(piece: String): String {
 }
 
 fun sounds(s: String) = pieces(s).map(::sound)
+
+/** As one word, because "WhatsApp" may be heard as "whats app". */
+internal fun joined(s: String) = sound(pieces(s).joinToString(""))
+
+/** Roughly how it is pronounced: "Gmail" and "Jimmy" get close, "Yahoo" and "Yaou" the same. */
+internal fun likenessKey(s: String): String {
+    var key = pieces(s).joinToString("")
+    for ((from, to) in LIKE) key = key.replace(from, to)
+    return key.replace(DOUBLE, "$1")
+}
+private val LIKE = listOf("ph" to "f", "ou" to "u", "oo" to "u", "w" to "u", "y" to "i", "qu" to "k", "c" to "k", "ge" to "je",
+    "gi" to "ji", "gm" to "jim", "h" to "")
+
+/** 1 minus the share of letters to change, add or remove. */
+internal fun alike(a: String, b: String): Double {
+    if (a.isEmpty() || b.isEmpty()) return 0.0
+    var row = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        val next = IntArray(b.length + 1)
+        next[0] = i
+        for (j in 1..b.length) next[j] = minOf(row[j] + 1, next[j - 1] + 1, row[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+        row = next
+    }
+    return 1 - row[b.length].toDouble() / maxOf(a.length, b.length)
+}

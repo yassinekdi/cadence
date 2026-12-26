@@ -14,6 +14,7 @@ import android.widget.TextView
 class Display(private val context: Context, tapped: () -> Unit) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
+    private val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val accent = context.getColor(R.color.accent)
     private fun dp(n: Int) = (n * context.resources.displayMetrics.density).toInt()
     private fun shape(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
@@ -22,6 +23,7 @@ class Display(private val context: Context, tapped: () -> Unit) {
         setImageResource(R.drawable.mic)
         setPadding(dp(14), dp(14), dp(14), dp(14))
         setOnClickListener { tapped() }
+        setOnTouchListener(Drag())
     }
     private val glow = Glow(context, accent, dp(28).toFloat())
     private val line = TextView(context).apply {
@@ -36,7 +38,8 @@ class Display(private val context: Context, tapped: () -> Unit) {
     init {
         add(glow, WindowManager.LayoutParams.MATCH_PARENT, MATCH_PARENT, Gravity.CENTER, FLAG_NOT_TOUCHABLE or FLAG_LAYOUT_NO_LIMITS)
         add(line, WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, FLAG_NOT_TOUCHABLE, y = dp(96))
-        add(bubble, dp(56), dp(56), Gravity.END or Gravity.CENTER_VERTICAL, 0, x = dp(8), y = dp(80))
+        add(bubble, dp(56), dp(56), Gravity.END or Gravity.CENTER_VERTICAL, 0,
+            x = settings.getInt("bubble_x", dp(8)), y = settings.getInt("bubble_y", dp(80)))
         listening(false)
     }
 
@@ -60,6 +63,33 @@ class Display(private val context: Context, tapped: () -> Unit) {
     }
 
     fun remove() { main.removeCallbacksAndMessages(null); listOf(glow, line, bubble).forEach(windows::removeView) }
+
+    /** The bubble follows the finger (D80). A touch that hardly moves is a tap. */
+    private inner class Drag : View.OnTouchListener {
+        private val slop = ViewConfiguration.get(context).scaledTouchSlop
+        private var fromX = 0f; private var fromY = 0f; private var startX = 0; private var startY = 0
+        private var moving = false
+
+        override fun onTouch(view: View, event: MotionEvent): Boolean {
+            val place = view.layoutParams as WindowManager.LayoutParams
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { fromX = event.rawX; fromY = event.rawY; startX = place.x; startY = place.y; moving = false }
+                MotionEvent.ACTION_MOVE -> {
+                    val x = event.rawX - fromX; val y = event.rawY - fromY
+                    moving = moving || kotlin.math.hypot(x, y) > slop
+                    if (moving) {
+                        val screen = windows.currentWindowMetrics.bounds
+                        val edge = (screen.height() - view.height) / 2 - dp(48)   // clear of the system bars
+                        place.x = (startX - x.toInt()).coerceIn(0, screen.width() - view.width)   // counted from the right
+                        place.y = (startY + y.toInt()).coerceIn(-edge, edge)
+                        windows.updateViewLayout(view, place)
+                    }
+                }
+                MotionEvent.ACTION_UP -> if (moving) settings.edit().putInt("bubble_x", place.x).putInt("bubble_y", place.y).apply() else view.performClick()
+            }
+            return true
+        }
+    }
 
     /** A soft light along the four edges of the screen. */
     private class Glow(context: Context, color: Int, private val size: Float) : View(context) {

@@ -14,11 +14,11 @@ Below, a switch, off by default: "Help improve Cadence". When it is on, what Cad
 
 ## Starting
 
-One floating microphone bubble stays above everything, on the home screen and in every app. The user taps it once, lets go and talks. The same listening session continues from one app to the next (D25).
+One floating microphone bubble stays above everything, on the home screen and in every app. The user taps it once, lets go and talks. It can be dragged elsewhere, and stays there (D80). The same listening session continues from one app to the next (D25).
 
 ## Stopping
 
-Listening stays on across commands. It ends when the user says "stop", taps the bubble again, or gives no command for about 15 seconds (D26). The glow disappears when it is off.
+Listening stays on across commands. It ends when the user says "stop", taps the bubble again, or gives no command for about 15 seconds (D26). A missed command also restarts the 15 seconds, and listening never ends in the middle of a sentence, for 10 s more at most (D79). The glow disappears when it is off.
 
 ## Talking to someone else
 

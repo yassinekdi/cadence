@@ -163,20 +163,34 @@ internal abstract class Reader(protected val state: State, protected val v: Voca
     /** [sure]: "ouvre" is always about an app, "va dans" is not ("va dans le jardin"). */
     protected fun open(rest: List<Word>, pause: Boolean, sure: Boolean): Answer? {
         val named = name(rest, v.appWords)
-        val heard = joined(raw(named).replace(ELIDED, ""))   // "l'appareil photo"
+        val spoken = raw(named).replace(ELIDED, "")   // "l'appareil photo"
+        val heard = joined(spoken)
         if (heard.isEmpty()) return null
-        val names = state.apps.flatMap { app -> (app.also + app.name).map { app to joined(it) } }
-        val exact = names.firstOrNull { it.second == heard }?.first
-        val longer = names.any { it.second != heard && it.second.startsWith(heard) }
+        val exact = state.apps.firstOrNull { heard in it.sounds }
+        val longer = state.apps.any { app -> app.sounds.any { it != heard && it.startsWith(heard) } }
         return when {
             exact != null && (pause || !longer) -> act("open_app").copy(app = exact.name)
-            pause && exact == null && sure && named.size <= 4 -> cannot("app_not_found", raw(named))
-            else -> null
+            !pause || exact != null || named.size > 4 -> null
+            else -> closest(spoken, sure)?.let { act("open_app").copy(app = it.name) }
+                ?: if (sure) cannot("app_not_found", raw(named)) else null
         }
     }
 
-    /** As one word, because "WhatsApp" may be heard as "whats app". */
-    private fun joined(s: String) = sound(pieces(s).joinToString(""))
+    /** The app whose name is close to what was heard, if no other one is (D78). Never used for contacts. */
+    private fun closest(spoken: String, sure: Boolean): App? {
+        val scores = state.apps.map { it to it.likeness(spoken) }.sortedByDescending { it.second }
+        val best = scores.firstOrNull() ?: return null
+        val clear = scores.size == 1 || best.second - scores[1].second >= 0.15
+        return best.first.takeIf { clear && best.second >= if (sure) 0.65 else 0.85 }
+    }
+
+    /** "ferme", "ferme Signal": Android can't close another app, so back to the home screen (D77). "ferme la porte" is not for us. */
+    protected fun close(rest: List<Word>, pause: Boolean): Answer? {
+        if (!pause) return null
+        val named = name(rest, v.appWords)
+        val about = named.isEmpty() || named.all { it.key in v.written || it.key in v.notAName }
+        return if (about || joined(raw(named)).let { heard -> state.apps.any { heard in it.sounds } }) act("go_home") else null
+    }
 
     /** [sure]: clearly about the screen, so a missing element is worth saying. */
     protected fun tap(rest: List<Word>, pause: Boolean, sure: Boolean): Answer? {
