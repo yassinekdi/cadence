@@ -1,0 +1,83 @@
+# Step 2 plan: v0, rule-based
+
+Status: approved on 2026-12-26.
+
+**Goal:** a complete app on the Pixel 6a that acts while the user talks, with hand-written rules, and baseline numbers that v1 will have to beat.
+
+`microphone -> speech detection -> streaming speech recognition -> rules -> Android action`
+
+**Out of scope:** model training, the guided setup (D34), distribution outside our own phone.
+
+The emulator is used for daily development. The Pixel 6a is used three times: stages 1, 2 and 6 (D57).
+
+## 1. Speech speed test (Pixel 6a)
+
+Choose the speech recognition, before building on it.
+
+- Record the user's voice: about 20 French and 10 English commands, including hesitations and one or two sentences that are not commands. They stay out of git (D36)
+- Shortlist about 3 candidates that stream, run offline and have a usable license: one bilingual model, and two small ones side by side (Q3). Starting points: the streaming models of sherpa-onnx, Nemotron streaming, Vosk
+- Run them on the phone in a bare test app, playing the recordings at normal speed
+- Measure for each: delay between the end of a word and its text, how often a word changes afterwards, command words and names understood correctly, language recognized correctly, memory
+- Compare the pause detection of the speech tool with Silero, a tiny model that only detects speech or silence. Add Silero only if it does better
+
+**Needs:** the user, for the recordings and to plug the phone in.
+
+**Done when:** Q3 is settled, and the speed and memory targets (D45) are confirmed or changed with the user.
+
+## 2. Small app with three commands (Pixel 6a)
+
+The whole chain, as thin as possible: "ouvre [app]", "retour", "accueil", plus "stop".
+
+- Kotlin app: accessibility service, bubble (D25), glow while listening, the plain permissions screen (D34)
+- The rules in their own Kotlin module, with nothing Android-specific in it (D56)
+- They receive all the words heard so far each time, so a word corrected by speech recognition is simply read again. If the action already ran, it is replaced (D20)
+- Each action logs its times (word spoken, word recognized, decision, action), to measure the 300 ms target
+
+Built on the emulator, then tried by the user on the phone.
+
+**Done when:** the user has tried it, the delay is measured, and we know how to handle words that change.
+
+## 3. French rules, then English
+
+- Practice set of about 60 French sentences, in the same format as the test set, with different sentences and never the `small_test_only` screens (D41, D55). The user reviews it
+- Connect the replay script to the Kotlin rules with a small Python file (D56), and let it run on the practice set too
+- Write the French rules, for every action in [actions.md](../design/actions.md). Fix mistakes on the practice set only
+- Run the French half of the test set, scores only (no `-v`, no sentence IDs)
+- Same for English, with its own practice sentences. Check that French did not get worse
+- Fix the data format if needed, then freeze it (D47)
+
+**Done when:** precision is at least 95%, recall at least 85%, and nothing is sent or called without a yes, in both languages on the test set. The format is frozen.
+
+If a test score is too low, we add new practice sentences for the weak actions (the score shows which) instead of reading the test mistakes.
+
+## 4. The other actions in the app
+
+In this order, each tried on the emulator before the next:
+
+1. Scroll, tap, volume, flashlight
+2. Type, search, timer
+3. Undo and corrections (D20)
+4. Call and SMS, with confirmation (D29, D30)
+5. Messages when something is not possible, two actions in one sentence (D22), touch wins (D31), limits on sensitive screens (D32)
+
+The replay cannot test sensitive screens, so they are checked by hand.
+
+**Done when:** every action in [actions.md](../design/actions.md) works on both emulators, in both languages.
+
+## 5. OCR
+
+Read the text in the screen image, only when the words match nothing in the UI tree (D44).
+
+**Done when:** the two `needs_ocr` test sentences work, and normal commands are not slower.
+
+## 6. Full test (Pixel 6a)
+
+- The user talks to the app in real use, in French then English
+- Measure delay, memory, and mistakes with a real microphone
+- Save the baseline numbers in `results/`, after settling how a result records what produced it (Q9)
+
+**Done when:** the targets are checked on the phone, and the baseline numbers for v1 are saved.
+
+## Order
+
+1 to 6, one after the other. Only the practice set and the French rules (stage 3) can start earlier, while waiting for the phone.

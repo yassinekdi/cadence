@@ -27,18 +27,22 @@ Define what we are building and how we will judge it.
 
 ### 2. v0: rule-based baseline
 
+Detailed plan: [step2.md](step2.md).
+
 A complete working app, without a trained action model:
 
 `microphone -> streaming speech recognition -> rules -> Android action`
 
-Speech recognition handles English and French. The work goes in this order (D47):
+Speech recognition handles English and French. The work goes in this order (D47, D57):
 
-1. French rules, measured on the French half of the test set
-2. English rules, measured on the English half
-3. Fix the data format if v0 shows problems, then freeze it
-4. OCR, used only when the words match nothing in the UI tree (D44)
+1. Speech speed test on the Pixel 6a, to choose the speech model
+2. Small app with three commands, tried on the Pixel 6a
+3. French rules, then English rules, written with a practice set and scored on the test set (D55). Then freeze the data format
+4. The other actions in the app
+5. OCR, used only when the words match nothing in the UI tree (D44)
+6. Full test on the Pixel 6a: real speed, memory and microphone quality
 
-Before choosing the speech model, we run a short speed test on the Pixel 6a (D35). Development then uses the emulator. Once v0 works there, it moves to the Pixel 6a, where we measure real speed, memory and microphone quality.
+The rules are written once, in Kotlin, and the replay script calls them (D56). Daily development uses the emulator.
 
 **Done when:** it runs on the Pixel 6a, the RAM and latency budget is confirmed there, the format is frozen, and we have baseline numbers in English and French.
 
@@ -65,4 +69,4 @@ Improve timing (act earlier) and robustness (noise, hesitations, corrections). C
 
 ## Next
 
-Step 1, following [step1.md](step1.md): data format and screen inspection first.
+Step 1 is finished. Step 2, following [step2.md](step2.md): speech speed test first.

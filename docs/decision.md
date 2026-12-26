@@ -38,7 +38,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D32 | 2026-12-26 | Listening is off when the phone is locked or during a phone call. On password, banking and payment screens, only go back, go home, scroll and open app work | Avoids mistakes and leaks where they would hurt most | Active |
 | D33 | 2026-12-26 | English or French is recognized automatically for each sentence, handled by the models themselves, without a setting | The most natural for people who speak both | Active |
 | D34 | 2026-12-26 | v0 has one plain screen: missing permissions, each with a button to the right setting, and the list of commands. The guided setup is postponed | v0 has a single user; speed and feel matter first | Active |
-| D35 | 2026-12-26 | Emulator for step 1 and daily development. The Pixel 6a is used once at the start of step 2 to check speech recognition speed, then again when v0 works | Nothing to plug in and easy to reset, without finding out too late that the speech model is too slow | Active |
+| D35 | 2026-12-26 | Emulator for step 1 and daily development. The Pixel 6a is used once at the start of step 2 to check speech recognition speed, then again when v0 works | Nothing to plug in and easy to reset, without finding out too late that the speech model is too slow | Replaced by D57 |
 | D36 | 2026-12-26 | One git repo for code, docs, frozen test set and benchmark scores. Model files, large datasets and voice recordings stay out of git. Folders are created only when needed: `data/`, `eval/`, `results/`, `app/`, `training/`, `models/` | App, data format and evaluation change together; heavy and private files don't belong in git | Active |
 | D37 | 2026-12-26 | No emulator server for now; the emulator is set up with a script so it can be recreated elsewhere | Training v1 needs a GPU, not an emulator | Active |
 | D38 | 2026-12-26 | The wait/act rules in [actions.md](design/actions.md) are the starting point, to be improved with testing | Good enough to start; real use will show what to change | Active |
@@ -57,6 +57,10 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D51 | 2026-12-26 | Users say what they want done ("envoie"), not which button to press. "appuie sur envoyer" still works | The user talks to an agent that acts on the phone, not to an interface between them and the phone | Active |
 | D52 | 2026-12-26 | The test set is approved and frozen | Reviewed by the user | Active |
 | D53 | 2026-12-26 | Python environment and libraries are managed with uv, set up when the first library is needed. Until then, scripts use only standard Python | One tool for every Python part, without an empty environment now | Active |
+| D54 | 2026-12-26 | The emulator keeps the current test Google account. Its contacts must never be deleted | Accepted by the user; no new account to set up | Active |
+| D55 | 2026-12-26 | The rules are written using a separate practice set, starting with about 60 French sentences. The frozen test set is used only for scores at the end of each stage, without looking at its mistakes | Otherwise v0 learns the test answers, and its score says nothing about new sentences | Active |
+| D56 | 2026-12-26 | The v0 rules are written once, in Kotlin, with nothing Android-specific in them. The replay script calls that same code | The code we score is the code in the app, and it could be reused on iOS (Q11) | Active |
+| D57 | 2026-12-26 | Emulator for daily development. The Pixel 6a is used three times in step 2: the speech speed test, a small app with three commands ("ouvre [app]", "retour", "accueil") built before all the rules, and the full test of v0 | The replay cannot show how the rules cope with real speech, nor how fast it feels; better to know before writing them all | Active |
 
 ## Open
 
@@ -68,3 +72,4 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | Q8 | Guided setup and practice for new users | Before sharing the app with anyone else |
 | Q9 | How each result records what produced it (code, test set, model, device), and how heavy files are listed in git | First benchmark, first model file |
 | Q10 | One download with the models included, or a small app that fetches them at first launch | Before sharing the app with anyone else |
+| Q11 | iOS: what Cadence could do there, since iOS does not let an app control other apps | After v0 |
