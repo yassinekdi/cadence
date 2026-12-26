@@ -63,4 +63,4 @@ Improve timing (act earlier) and robustness (noise, hesitations, corrections). C
 
 ## Next
 
-Approve [step1.md](step1.md), then start with the data format and the screen inspection.
+Step 1, following [step1.md](step1.md): data format and screen inspection first.

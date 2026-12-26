@@ -1,6 +1,6 @@
 # Step 1 plan: environment, data and metrics
 
-Status: draft, to approve. Planning only, nothing is built yet.
+Status: approved on 2026-12-26.
 
 **Goal:** know exactly what we build and how we judge it, before writing v0.
 
@@ -34,7 +34,11 @@ On the emulator, with fake data (D35).
 ## 3. Metrics and provisional budget
 
 - Speed: delay between the earliest safe moment and the action
-- Mistakes: wrong action, action too early, reaction to speech that isn't a command
+- Precision = correct actions / actions the phone ran. Correct means right action, right details, not too early
+- Recall = correct actions / commands the user gave. An ignored command lowers recall only, a reaction to other speech lowers precision only, a wrong action lowers both
+- F1: precision and recall in one number, as a summary only. Precision matters more, because a wrong action is worse than a missed one
+- Precision and recall are counted per command, not per word (most words are WAIT, which would inflate the scores), and also shown per action and per language
+- Mistakes by type: wrong action, action too early, reaction to speech that isn't a command
 - Safety: nothing sent or called without a yes. Always zero
 - Resources: memory and time per word, provisional until measured on the Pixel 6a
 

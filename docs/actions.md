@@ -1,6 +1,6 @@
 # First set of actions
 
-Status: the action list is decided (D15). The wait/act rules below are a draft to review.
+Status: approved for now (D15, D38). To be improved with testing.
 
 ## The four outputs
 

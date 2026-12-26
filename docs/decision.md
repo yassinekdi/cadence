@@ -41,6 +41,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D35 | 2026-12-26 | Emulator for step 1 and daily development. The Pixel 6a is used once at the start of step 2 to check speech recognition speed, then again when v0 works | Nothing to plug in and easy to reset, without finding out too late that the speech model is too slow | Active |
 | D36 | 2026-12-26 | One git repo for code, docs, frozen test set and benchmark scores. Model files, large datasets and voice recordings stay out of git. Folders are created only when needed: `data/`, `eval/`, `results/`, `app/`, `training/`, `models/` | App, data format and evaluation change together; heavy and private files don't belong in git | Active |
 | D37 | 2026-12-26 | No emulator server for now; the emulator is set up with a script so it can be recreated elsewhere | Training v1 needs a GPU, not an emulator | Active |
+| D38 | 2026-12-26 | The wait/act rules in [actions.md](actions.md) are the starting point, to be improved with testing | Good enough to start; real use will show what to change | Active |
 
 ## Open
 
