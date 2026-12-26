@@ -1,0 +1,54 @@
+# Decisions
+
+One entry per decision, newest at the bottom. If a decision changes, add a new entry and mark the old one "Replaced by Dn" instead of deleting it.
+
+| ID | Date | Decision | Why | Status |
+|---|---|---|---|---|
+| D1 | 2026-12-25 | Android first | Starting platform for the project | Active |
+| D2 | 2026-12-25 | Distribute by direct download, not the Play Store | Play policy forbids autonomous actions through the accessibility API | Active |
+| D3 | 2026-12-25 | 100% local processing | Privacy and speed | Active |
+| D4 | 2026-12-25 | Voice to action, no spoken replies | Speed; also mostly avoids the phone hearing itself | Active |
+| D5 | 2026-12-25 | Actions run while the user is still talking | Core idea of the product: quick and natural | Active |
+| D6 | 2026-12-25 | English and French from the start | Both languages are needed | Replaced by D9 |
+| D7 | 2026-12-25 | Pixel 6a as the test phone | Available device | Active |
+| D8 | 2026-12-25 | Order: environment/data/metrics, then v0 rules, v1 supervised, v2 RL | Each version is measured against the previous one | Active |
+| D9 | 2026-12-25 | Speech recognition in English and French from v0; rules and data in English first, plus about 20 French sentences | Avoids doing the work twice before the format is stable, without freezing a format that breaks in French | Active |
+| D10 | 2026-12-25 | UI tree by default, with a light pixel fallback (OCR, small icon detector) only if we find gaps; no local vision model | A vision model plus streaming speech recognition is not realistic on the Pixel 6a (6 GB of RAM) | Active |
+| D11 | 2026-12-25 | Target action model size: 270M to 0.6B parameters | Must fit in memory next to speech recognition on the Pixel 6a | Active |
+| D12 | 2026-12-25 | v1 must beat both v0 and the untrained base model with its best prompt | Shows what fine-tuning really adds | Active |
+| D13 | 2026-12-25 | Replay script in step 1; RL simulator only in step 4 | Early actions must be measurable from the start, but RL may not be needed | Active |
+| D14 | 2026-12-25 | French rules, data and test set are added at the end of step 2, once the format is frozen | v1 must be trained and tested on both languages | Active |
+| D15 | 2026-12-25 | First set of actions: the list in [actions.md](actions.md) | Mixes instant, screen-dependent and confirmation-required commands, so it tests acting while the user talks | Active |
+| D16 | 2026-12-26 | Wait/act rules are defined in English and French from step 1, and cover requests that are not possible (app not installed, contact not found...) | French must be considered from the design, and the system must not act on something that doesn't exist. French code and data still follow D14 | Active |
+| D17 | 2026-12-26 | Android emulator first; the Pixel 6a (D7) comes in once v0 works | Enough for the UI tree and development, with fake data instead of private content | Replaced by D35 |
+| D18 | 2026-12-26 | The model outputs actions, never free-text replies | It is a voice-to-action model, not a chatbot; also faster | Active |
+| D19 | 2026-12-26 | No live transcription: the user talks and sees the actions happen. A short, clear text appears only when needed (not possible, confirmation...) | The experience must feel very fast, with the actions as the main feedback | Active |
+| D20 | 2026-12-26 | Undo is an action, with a history of the chain; corrections while talking replace the last action. The model sees the last few actions. Details in [experience.md](experience.md) | Acting early means being wrong sometimes, so fixing it must feel natural | Active |
+| D21 | 2026-12-26 | Display for each situation as described in [experience.md](experience.md) | Clear and consistent without slowing the user down | Active |
+| D22 | 2026-12-26 | One sentence can trigger two actions from the start; longer chains come later | Shows the value of acting while talking, while keeping data and test set manageable | Active |
+| D23 | 2026-12-26 | Messages: SMS only at first. The text can be in the same sentence, or asked for afterwards | Works the same on every phone, without driving another app | Active |
+| D24 | 2026-12-26 | The experience must be natural and easy even for elderly people | No hidden gesture, nothing to hold or remember | Active |
+| D25 | 2026-12-26 | Listening starts with one tap on a single floating bubble, visible above every app and the home screen. The power button can be an optional shortcut | Always visible, works phone-wide, leaves Gemini in place | Active |
+| D26 | 2026-12-26 | Listening stays on across commands, until the user says "stop", taps the bubble again, or gives no command for about 15 seconds (exact time to be tuned) | Commands can be chained freely, and the mic never stays on by accident | Active |
+| D27 | 2026-12-26 | Speech that is not clearly a command is silently ignored, and does not extend the 15 seconds. "Can't do that yet" appears only for a clear request to the phone | The user can talk to someone else without the phone interrupting or acting by mistake | Active |
+| D28 | 2026-12-26 | The pause before acting depends on the sentence: about 0.5 s if it sounds complete, about 2 s if something is missing, then the phone asks for it (exact times to be tuned) | Fast for quick speakers, patient with people who hesitate | Active |
+| D29 | 2026-12-26 | Actions that need confirmation are prepared for real in the app (dialer open on Marie, SMS written), stopping just before the last step, then a short question in the same style as other messages | The most natural: the user sees exactly what will happen, and the screen can open early | Active |
+| D30 | 2026-12-26 | The question names the action: "Call?" / "Send?" ("Appeler ?" / "Envoyer ?"). The user answers by voice or touch; without an answer, nothing happens | Clear for everyone, and stays hands-free | Active |
+| D31 | 2026-12-26 | If the user touches the screen while listening, the finger wins: what the phone was about to do on screen is dropped, and listening stays on | Voice and touch mix naturally, without fighting each other | Active |
+| D32 | 2026-12-26 | Listening is off when the phone is locked or during a phone call. On password, banking and payment screens, only go back, go home, scroll and open app work | Avoids mistakes and leaks where they would hurt most | Active |
+| D33 | 2026-12-26 | English or French is recognized automatically for each sentence, handled by the models themselves, without a setting | The most natural for people who speak both | Active |
+| D34 | 2026-12-26 | v0 has one plain screen: missing permissions, each with a button to the right setting, and the list of commands. The guided setup is postponed | v0 has a single user; speed and feel matter first | Active |
+| D35 | 2026-12-26 | Emulator for step 1 and daily development. The Pixel 6a is used once at the start of step 2 to check speech recognition speed, then again when v0 works | Nothing to plug in and easy to reset, without finding out too late that the speech model is too slow | Active |
+| D36 | 2026-12-26 | One git repo for code, docs, frozen test set and benchmark scores. Model files, large datasets and voice recordings stay out of git. Folders are created only when needed: `data/`, `eval/`, `results/`, `app/`, `training/`, `models/` | App, data format and evaluation change together; heavy and private files don't belong in git | Active |
+| D37 | 2026-12-26 | No emulator server for now; the emulator is set up with a script so it can be recreated elsewhere | Training v1 needs a GPU, not an emulator | Active |
+
+## Open
+
+| ID | Question | Settled in |
+|---|---|---|
+| Q3 | Speech recognition that recognizes the language by itself (D33): one bilingual model, or two small ones side by side, to test on the Pixel 6a | Step 2 |
+| Q4 | Which base model to fine-tune, between 270M and 0.6B | Step 3 |
+| Q5 | Going from audio directly to action, without a text stage | After step 3 |
+| Q8 | Guided setup and practice for new users | Before sharing the app with anyone else |
+| Q9 | How each result records what produced it (code, test set, model, device), and how heavy files are listed in git | First benchmark, first model file |
+| Q10 | One download with the models included, or a small app that fetches them at first launch | Before sharing the app with anyone else |
