@@ -10,6 +10,8 @@ It must be easy even for elderly people (D24).
 
 One plain screen: the missing permissions, each with a button to the right setting, and the list of commands (D34). The guided setup comes later (Q8).
 
+Below, a switch, off by default: "Help improve Cadence". When it is on, what Cadence hears is saved on the phone (D74), except while a password field is on screen (D32).
+
 ## Starting
 
 One floating microphone bubble stays above everything, on the home screen and in every app. The user taps it once, lets go and talks. The same listening session continues from one app to the next (D25).

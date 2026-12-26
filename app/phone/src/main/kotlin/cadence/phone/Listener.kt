@@ -11,12 +11,15 @@ import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.min
 
-/** Microphone, then TinyASR, then the rules, on one thread. [run] runs a step, [ended] is told when listening stops. */
-class Listener(private val context: Context, private val apps: Apps, private val run: (Step) -> Unit, private val ended: () -> Unit) {
+/** Microphone, then TinyASR, then the rules, on one thread. [run] runs a step, [look] tells what is on screen,
+ * [ended] is told when listening stops. */
+class Listener(private val context: Context, private val apps: Apps, private val run: (Step) -> Unit,
+    private val look: () -> OnScreen, private val ended: () -> Unit) {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var tiny: Tiny
-    /** What was heard and done, with times. Stays on the phone: it holds what the user says (D72). */
-    private val log = File(context.getExternalFilesDir(null), "log.jsonl")
+    private val files = context.getExternalFilesDir(null)
+    /** Null when nothing may be saved (D74). */
+    private var saver: Saver? = null
     @Volatile private var listening = false
 
     init { worker.execute { tiny = Tiny(context); apps.load() } }
@@ -27,8 +30,12 @@ class Listener(private val context: Context, private val apps: Apps, private val
         // Opened now, so that nothing said while the models load is lost
         val source = if (recording == null) Microphone() else Recording(recording)
         worker.execute {
+            // A test recording is always saved, apart from what the user says
+            saver = if (recording != null) Saver(File(files, "test"), look) else if (Saver.agreed(context)) Saver(File(files, "collected"), look) else null
             try { listen(source) } catch (e: Exception) { Log.e("Cadence", "Listening failed", e) }
             source.close()
+            saver?.close()
+            saver = null
             listening = false
             ended()
             apps.load()   // ready for next time, with any new app
@@ -51,11 +58,12 @@ class Listener(private val context: Context, private val apps: Apps, private val
         var origin = Double.MAX_VALUE
         var wasPaused = listOf(false, false)
         tiny.start()
-        write("start", "microphone" to (source is Microphone))
+        write("start", "apps" to JSONObject(apps.list.associate { it.name to it.also }))
         try {
             while (listening && source.read(piece)) {
                 samples += PIECE
                 val time = samples / 16000.0
+                saver?.hear(piece)
                 origin = min(origin, now() - time * 1000)
                 val changed = tiny.feed(piece, time)
                 val heard = tiny.heard(time)
@@ -79,6 +87,8 @@ class Listener(private val context: Context, private val apps: Apps, private val
                 val over = awaited.all { it.open.isEmpty() } || tiny.texts.all { time - it.spoke >= SILENCE }
                 if (paused.all { it } && over && tiny.texts.any { it.words.isNotEmpty() }) {
                     report(ran, origin)
+                    write("over", "at" to time)
+                    saver?.sentenceOver()
                     sentence.end()
                     tiny.texts.forEach { it.clear() }
                 }
@@ -109,7 +119,7 @@ class Listener(private val context: Context, private val apps: Apps, private val
     private fun write(type: String, vararg values: Pair<String, Any?>) {
         val line = JSONObject().put("type", type)
         for ((name, value) in values) line.put(name, if (value is Double) Math.round(value * 100) / 100.0 else value ?: JSONObject.NULL)
-        log.appendText("$line\n")
+        saver?.write(line, always = type in setOf("start", "over", "end"))
     }
 
     private interface Source { fun read(piece: FloatArray): Boolean; fun close() }

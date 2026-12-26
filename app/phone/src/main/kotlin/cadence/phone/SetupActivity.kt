@@ -30,6 +30,17 @@ class SetupActivity : Activity() {
             asked = true
         })
         page.addView(row(R.string.accessibility, CadenceService.on) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        if (BuildConfig.COLLECT) {
+            page.addView(Switch(this).apply {
+                setText(R.string.improve)
+                setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)
+                textSize = 20f
+                setPadding(0, space * 2, 0, space / 2)
+                isChecked = Saver.agreed(context)
+                setOnCheckedChangeListener { _, on -> Saver.agree(context, on) }
+            })
+            page.addView(text(R.string.improve_how, 16f))
+        }
         page.addView(text(R.string.how, 20f).apply { setPadding(0, space * 2, 0, space / 2) })
         page.addView(text(R.string.commands, 24f))
         setContentView(ScrollView(this).apply { addView(page) })

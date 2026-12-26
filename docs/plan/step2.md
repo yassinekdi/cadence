@@ -81,7 +81,9 @@ Built on the emulator, then tried by the user on the phone.
 - Both languages at once (D72): on the 120 generated recordings and the 30 noisy ones of the user, the wrong language never triggered a command that was not said
 - Deciding and acting take a few ms. Nearly all the delay is speech recognition, to be measured on the Pixel 6a
 - TinyASR sometimes keeps words open for over 2 s after a silence. If they were misheard, the next command is added to them and lost ("Bill back. Go home."). They are now cleared after 2 s of silence in any case (D73)
+- The switch "Help improve Cadence" (D74): one sound file and one text file per listening session, copied with `scripts/app.sh <device> collect`. Nothing is saved while a password field is on screen. Banking apps are not recognized yet: their list comes with stage 4 (D32)
 - Left: the user's test on the Pixel 6a, and the delays there
+- Then: sort the saved sentences (Q12) and split them between test and training (D75)
 
 **Done when:** the user has tried it, the delay is measured, and we know how to handle words that change.
 

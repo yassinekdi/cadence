@@ -21,12 +21,17 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0"
+        buildConfigField("boolean", "COLLECT", "true")   // false: nothing can be saved, and the switch is gone (D74)
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         externalNativeBuild { cmake { arguments += "-DTINYASR=$tinyasr/tinyasr-src" } }
     }
+    buildFeatures { buildConfig = true }
     androidResources { noCompress += listOf("tzf", "onnx") }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("models"))
 }
 tasks.named("preBuild") { dependsOn(models) }
-dependencies { implementation(project(":rules")) }
+dependencies {
+    implementation(project(":rules"))
+    testImplementation(kotlin("test-junit"))
+}

@@ -2,13 +2,14 @@
 # Installs Cadence, or plays it a recording instead of the microphone.
 #   scripts/app.sh emulator-5580 install          builds, installs, and allows what it needs
 #   scripts/app.sh emulator-5580 play file.wav    16 kHz, mono. Prints what was heard and done, with times
-#   scripts/app.sh emulator-5580 log              prints the log. It holds what the user said: never in git (D72)
+#   scripts/app.sh emulator-5580 collect          moves what the app saved to this computer, if its switch is on (D74): never in git
 set -euo pipefail
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 APP="$(cd "$(dirname "$0")/../app" && pwd)"
 adb() { "$ANDROID_HOME/platform-tools/adb" -s "$SERIAL" "$@"; }
 SERIAL="${1:?Which device?}"
 FILES=/sdcard/Android/data/cadence.phone/files
+COLLECTED="${COLLECTED:-$HOME/cadence-models/collected}"
 SERVICE=cadence.phone/cadence.phone.CadenceService
 
 wait_for() {   # command, seconds: stops at once if the app crashed
@@ -38,12 +39,26 @@ case "${2:-}" in
     echo "Ready" ;;
   play)
     adb push "${3:?Which recording?}" "$FILES/play.wav" >/dev/null
-    before="$(adb shell "cat $FILES/log.jsonl 2>/dev/null | wc -l" | tr -d '\r')"
+    before="$(adb shell "ls $FILES/test 2>/dev/null" | tr -d '\r' | grep 'jsonl$' | tail -1)" || true
     adb logcat -b crash -c
     adb shell am broadcast -a cadence.PLAY --es file play.wav >/dev/null
-    seconds=$(($(stat -c %s "$3") / 32000 + 15))
-    wait_for "tail -n +$((before + 1)) $FILES/log.jsonl | grep -q '\"end\"'" "$seconds"
-    adb shell "tail -n +$((before + 1)) $FILES/log.jsonl" ;;
-  log) adb shell cat "$FILES/log.jsonl" ;;
+    wait_for "ls $FILES/test | grep 'jsonl\$' | tail -1 | grep -vx '${before:-none}'" "$(($(stat -c %s "$3") / 32000 + 15))"
+    adb shell "cat $FILES/test/\$(ls $FILES/test | grep 'jsonl\$' | tail -1)" ;;
+  collect)
+    mkdir -p "$COLLECTED"
+    same() { [ "$(adb shell sha256sum "$FILES/collected/$1" | cut -d' ' -f1)" = "$(sha256sum "$COLLECTED/$1" 2>/dev/null | cut -d' ' -f1)" ]; }
+    # Only complete sessions: their names are numbers, so nothing else can be deleted
+    for name in $(adb shell "ls $FILES/collected 2>/dev/null" | tr -d '\r' | sed -nE 's/^([0-9]+)\.jsonl$/\1/p'); do
+      for file in "$name.wav" "$name.jsonl"; do
+        [ -e "$COLLECTED/$file" ] || adb pull "$FILES/collected/$file" "$COLLECTED/" >/dev/null
+      done
+      if same "$name.wav" && same "$name.jsonl"; then
+        adb shell rm "$FILES/collected/$name.wav" "$FILES/collected/$name.jsonl"
+        echo "Copied, then deleted from the phone: $FILES/collected/$name.wav and .jsonl"
+      else
+        echo "Not identical, kept on the phone: $FILES/collected/$name"
+      fi
+    done
+    echo "$(find "$COLLECTED" -name '*.jsonl' | wc -l) sessions in $COLLECTED" ;;
   *) grep '^#  ' "$0"; exit 1 ;;
 esac

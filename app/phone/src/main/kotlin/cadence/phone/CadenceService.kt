@@ -6,6 +6,7 @@ import android.content.*
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import cadence.rules.*
 import java.io.File
 
@@ -27,7 +28,7 @@ class CadenceService : AccessibilityService() {
     override fun onServiceConnected() {
         on = true
         apps = Apps(this)
-        listener = Listener(this, apps, ::run) { mainExecutor.execute { listening = false; display?.listening(false) } }
+        listener = Listener(this, apps, ::run, ::look) { mainExecutor.execute { listening = false; display?.listening(false) } }
         display = Display(this) { if (listening) listener?.stop() else start() }
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         registerReceiver(play, IntentFilter("cadence.PLAY"), "android.permission.DUMP", null, RECEIVER_EXPORTED)
@@ -41,6 +42,12 @@ class CadenceService : AccessibilityService() {
         listening = true
         display?.listening(true)
         listener?.start(recording)
+    }
+
+    private fun look(): OnScreen {
+        val root = rootInActiveWindow ?: return OnScreen(null, true)
+        fun secret(n: AccessibilityNodeInfo): Boolean = n.isPassword || (0 until n.childCount).any { i -> n.getChild(i)?.let(::secret) == true }
+        return OnScreen(root.packageName?.toString(), secret(root))
     }
 
     /** On the listening thread. "stop" is handled by the listener. */

@@ -8,6 +8,8 @@
   <string name="allowed">Allowed</string>
   <string name="how">Tap the microphone bubble, then say:</string>
   <string name="commands">“Open Maps”\n“Go back”\n“Go home”\n“Stop”</string>
+  <string name="improve">Help improve Cadence</string>
+  <string name="improve_how">Saves on this phone, while the bubble is on: the sound, including people nearby, what Cadence understood and did, and the names of your apps. Not while a password field is on screen.</string>
   <string name="start">Start listening</string>
   <string name="stop">Stop listening</string>
 </resources>

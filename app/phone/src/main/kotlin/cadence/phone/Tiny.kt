@@ -21,7 +21,7 @@ class Tiny(context: Context) {
         val words get() = (done + open).filter { it.start >= from }
 
         fun clear() {
-            from = words.lastOrNull()?.end ?: from
+            from = spoke   // not the end of the last word: its times still move when it changes
             done = emptyList()
         }
     }
