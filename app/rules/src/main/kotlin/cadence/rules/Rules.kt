@@ -1,0 +1,44 @@
+package cadence.rules
+
+/** What the rules know after each word or pause. Same content as docs/design/data-format.md. */
+data class State(
+    val words: List<String>,
+    /** Silence since the last word, in seconds. 0 when a word was just heard. */
+    val pause: Double,
+    val screen: Screen,
+    /** The last few actions, oldest first. */
+    val history: List<PastAction>,
+    val apps: List<App>,
+    val contacts: List<Contact>,
+    /** Permissions the user refused, such as "contacts". */
+    val refused: Set<String>,
+)
+
+data class Screen(val app: String, val elements: List<Element>)
+data class Element(val id: Int, val type: String, val text: String)
+data class App(val name: String, val also: List<String>)
+data class Contact(val name: String, val phone: String?)
+/** [waiting]: "Call?" or "Send?" is on screen. */
+data class PastAction(val action: String, val waiting: Boolean)
+
+enum class Out { WAIT, PREPARE, ACT, CANNOT }
+
+/** One answer. Only the fields that apply are set. */
+data class Answer(
+    val out: Out,
+    val action: String? = null,
+    val needs: String? = null,
+    val reason: String? = null,
+    val name: String? = null,
+    val app: String? = null,
+    val contact: String? = null,
+    val choices: List<String>? = null,
+    val text: String? = null,
+    val element: Int? = null,
+    val seconds: Int? = null,
+    val all: Boolean = false,
+    val replacesLast: Boolean = false,
+)
+
+/** Called after each word or pause, with all the words heard so far. */
+fun decide(state: State): Answer = French(state).decide()

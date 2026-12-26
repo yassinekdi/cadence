@@ -65,6 +65,9 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D59 | 2026-12-26 | Three speech models to test: Nemotron 3.5 streaming, GigaAM Multilingual v2 and TinyASR. They run on our computer first, and only the good ones go on the Pixel 6a | No model meets every need on paper. The first two are fast but heavy, the third is light but maybe too slow. Testing on the computer first avoids Android work for a rejected model | Active |
 | D60 | 2026-12-26 | Nemotron is dropped. TinyASR and GigaAM go on to the Pixel 6a, in a bare test app checked on the emulator first | On the computer, Nemotron was the weakest in French and the heaviest. Results in [step2.md](plan/step2.md) | Active |
 | D61 | 2026-12-26 | Cadence will be an open source project | Chosen by the user. TinyASR's GPL-3.0 license, which requires publishing the app's source, is then not a problem | Active |
+| D62 | 2026-12-26 | The practice set (D55) is `data/practice.json`, with a readable list in [practice-set.md](design/practice-set.md), run with `eval/replay.py --practice`. The Kotlin rules (D56) are a module in `app/rules/`. `eval/rules.py` starts them once and exchanges one line of JSON per word | Same format and scoring as the test set, and the module can be reused as is by the Android app | Active |
+| D63 | 2026-12-26 | The French practice set is approved, including "commande une pizza" answered with "Can't do that yet" | Reviewed by the user | Active |
+| D64 | 2026-12-26 | A second test set, "natural speech", is built from real sentences once v0 is used on the phone. v1 is decided from v0's score on it. The current test set stays frozen, to check the designed commands | v0's 98% in French says the rules follow our design, not that they understand real speech, and leaves v1 almost no room to do better | Active |
 
 ## Open
 
@@ -77,3 +80,4 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | Q9 | How each result records what produced it (code, test set, model, device), and how heavy files are listed in git | First benchmark, first model file |
 | Q10 | One download with the models included, or a small app that fetches them at first launch | Before sharing the app with anyone else |
 | Q11 | iOS: what Cadence could do there, since iOS does not let an app control other apps | After v0 |
+| Q12 | How the sentences v0 misses are detected and collected for the natural speech test set (D64), without private content leaving the phone (D3) or entering git (D36) | Before the full test of v0 |

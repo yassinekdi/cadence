@@ -1,6 +1,6 @@
 # Data format
 
-Status: draft, frozen after the v0 rules work in both languages (D47). The 10 examples are in `data/examples.json`, the test set in `data/test.json` ([readable list](test-set.md)), and the fake phone in `data/phone.json`.
+Status: draft, frozen after the v0 rules work in both languages (D47). The 10 examples are in `data/examples.json`, the test set in `data/test.json` ([readable list](test-set.md)), the French practice set in `data/practice.json` ([readable list](practice-set.md)), and the fake phone in `data/phone.json`.
 
 ## One example
 

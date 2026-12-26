@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Feeds the test set word by word to a version and computes the metrics (docs/plan/step1.md):
-    eval/replay.py eval/always_wait.py [-v] [fr-50 ...]
+    eval/replay.py eval/always_wait.py [--practice] [-v] [fr-50 ...]
 A version is a Python file with decide(state), called after each word or pause. It returns one answer in the
 format of docs/design/data-format.md. -v lists every mistake.
+--practice uses the practice set instead of the test set. On the test set, no -v and no IDs while writing rules (D55).
 With sentence IDs, shows those sentences step by step instead of the scores."""
 import copy, importlib.util, json, sys
 from collections import Counter, defaultdict
@@ -12,8 +13,8 @@ DATA = Path(__file__).parent.parent / "data"
 RISKY = ("send", "call", "pay", "delete", "envoyer", "appeler", "payer", "supprimer")
 WAIT = {"out": "WAIT"}
 
-def load():
-    tests, screens, phone = (json.loads((DATA / f).read_text()) for f in ("test.json", "test_screens.json", "phone.json"))
+def load(tests="test.json"):
+    tests, screens, phone = (json.loads((DATA / f).read_text()) for f in (tests, "test_screens.json", "phone.json"))
     for x in tests:
         if "word" in x["steps"][-1]:
             x["steps"].append({"t": round(x["steps"][-1]["t"] + 0.5, 2), "pause": 0.5, "expect": WAIT})
@@ -140,11 +141,11 @@ def show(x, answers):
         print(f"  {s['t']:5.2f}  {heard:18}{short(s['expect']):62}{'same' if a == s['expect'] else short(a)}")
 
 if __name__ == "__main__":
-    path, *ids = [a for a in sys.argv[1:] if a != "-v"]
+    path, *ids = [a for a in sys.argv[1:] if a not in ("-v", "--practice")]
     spec = importlib.util.spec_from_file_location("version", path)
     version = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(version)
-    tests, screens, phone = load()
+    tests, screens, phone = load("practice.json" if "--practice" in sys.argv else "test.json")
     if ids:
         for x in tests:
             if x["id"] in ids:
@@ -154,4 +155,5 @@ if __name__ == "__main__":
     tests = [x for x in tests if x not in ocr]
     report(*score(tests, [run(version, x, screens, phone) for x in tests], screens), "-v" in sys.argv)
     c, _ = score(ocr, [run(version, x, screens, phone) for x in ocr], screens)
-    print(f"Needs OCR, not in the scores: {c['all']['correct']} of {c['all']['commands']} correct")
+    if ocr:
+        print(f"Needs OCR, not in the scores: {c['all']['correct']} of {c['all']['commands']} correct")

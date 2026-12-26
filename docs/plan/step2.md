@@ -67,12 +67,14 @@ Built on the emulator, then tried by the user on the phone.
 
 ## 3. French rules, then English
 
-- Practice set of about 60 French sentences, in the same format as the test set, with different sentences and never the `small_test_only` screens (D41, D55). The user reviews it
-- Connect the replay script to the Kotlin rules with a small Python file (D56), and let it run on the practice set too
+- Practice set of about 60 French sentences, in the same format as the test set, with different sentences and never the `small_test_only` screens (D41, D55). The user reviews it: [practice-set.md](../design/practice-set.md)
+- Connect the replay script to the Kotlin rules in `app/rules/` with a small Python file, `eval/rules.py` (D56), and let it run on the practice set with `--practice` (D62)
 - Write the French rules, for every action in [actions.md](../design/actions.md). Fix mistakes on the practice set only
 - Run the French half of the test set, scores only (no `-v`, no sentence IDs)
 - Same for English, with its own practice sentences. Check that French did not get worse
 - Fix the data format if needed, then freeze it (D47)
+
+**French results (2026-12-26),** `eval/replay.py eval/rules.py`: on the test set (designed commands, written text), precision 98%, recall 98%, nothing sent or called without a yes, 1 action too early. On the practice set, 100%. This shows that the rules follow our design, not real-life quality, which the natural speech test set will measure (D64). English is not written yet.
 
 **Done when:** precision is at least 95%, recall at least 85%, and nothing is sent or called without a yes, in both languages on the test set. The format is frozen.
 

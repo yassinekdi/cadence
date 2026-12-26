@@ -48,6 +48,8 @@ The rules are written once, in Kotlin, and the replay script calls them (D56). D
 
 ### 3. v1: supervised fine-tuning
 
+Whether we do this step is decided from v0's score on a second test set, "natural speech", built from real sentences once v0 is used on the phone (D64).
+
 Replace the rules with a small fine-tuned model that decides, as words arrive, whether to wait or act. The rest of the app stays the same.
 
 Before any training, measure the base model with its best prompt on the same test set. This shows what fine-tuning really adds.
@@ -69,4 +71,4 @@ Improve timing (act earlier) and robustness (noise, hesitations, corrections). C
 
 ## Next
 
-Step 1 is finished. Step 2, following [step2.md](step2.md): speech speed test first.
+Step 1 is finished. Step 2, following [step2.md](step2.md): speech speed test in progress, French rules written. Next: the small app with three commands, and the English rules.
