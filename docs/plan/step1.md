@@ -43,6 +43,18 @@ On two different emulators, with fake data (D35, D41).
 - Safety: nothing sent or called without a yes. Always zero
 - Resources: memory and time per word, provisional until measured on the Pixel 6a
 
+Provisional targets for v0 (D45):
+
+| Metric | Target |
+|---|---|
+| Speed | Within 300 ms of the earliest safe moment, for 9 commands out of 10. Measured in the real app: the replay script only checks that v0 acts at the right word |
+| Precision | At least 95% |
+| Recall | At least 85% |
+| Safety | 0 messages sent or calls made without a yes |
+| Memory | At most 1.5 GB for the whole app, including speech recognition |
+
+Speed and memory are estimates, to be confirmed on the Pixel 6a at the start of step 2.
+
 **Done when:** each metric has a definition and a provisional target.
 
 ## 4. Test set

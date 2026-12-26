@@ -48,6 +48,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D42 | 2026-12-26 | The product is called "Cadence" | Chosen by the user | Active |
 | D43 | 2026-12-26 | The git repo is hosted at https://github.com/yassinekdi/cadence | Chosen by the user; it is the one repo of D36 | Active |
 | D44 | 2026-12-26 | UI tree by default. A small text reader (OCR) is used only when the words match nothing in the tree, and is built after the basic v0 works. No icon detector, no local vision model | The [inspection](design/screen-inspection.md) showed that icon buttons have names, but some visible text is missing (Maps, YouTube). Normal commands stay fast | Active |
+| D45 | 2026-12-26 | Provisional v0 targets: action within 300 ms of the earliest safe moment for 9 commands out of 10, precision at least 95%, recall at least 85%, nothing sent or called without a yes, at most 1.5 GB of memory for the whole app. Details in [step1.md](plan/step1.md) | A wrong action is worse than a missed one. Speed and memory are estimates, to be confirmed on the Pixel 6a in step 2 | Active |
 
 ## Open
 
