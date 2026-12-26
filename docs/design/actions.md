@@ -34,7 +34,7 @@ At each new word, the system gives one output:
 | Call | call [contact] | appelle [contact] | never directly: PREPARE, then confirmation |
 | Undo | undo, no (just after an action) | annule, non (just after an action) | "undo"/"annule": at the pause, because "everything"/"tout" may follow. "no"/"non": at the pause, because a correction may follow |
 | Stop | stop | stop | immediately |
-| Confirm | yes, go, call, send | oui, vas-y, appelle, envoie | immediately, only when a question is on screen (D39) |
+| Confirm | yes, go, call, send | oui, vas-y, appelle, envoie | only when a question is on screen (D39): immediately for "yes", "oui", "vas-y". At the pause for the others, because "call Marie" or "go back" may follow (D68) |
 | Cancel | no | non | at the pause, only when a question is on screen (D39) |
 
 **Tap exception:** tapping a button that sends, calls, pays or deletes needs confirmation, like the action itself.
@@ -68,14 +68,14 @@ Example: "open Maps and search for coffee" (D22).
 Rules:
 
 - CANNOT is given at the pause, never earlier: the name may be unfinished or still being corrected by speech recognition.
-- Never replace the request with the closest match. Suggest it, and let the user choose.
+- Never replace the request with the closest match.
 - The reason is shown on screen as a short text, not spoken (D4, D19). See [experience.md](experience.md).
 
 | Case | Example | Shown to the user |
 |---|---|---|
 | App not installed | "open Google Photos" | Google Photos isn't installed |
 | Contact not found | "appelle Marie" | No contact named Marie |
-| Several matches | "call Marie", with two Maries | List to choose from (PREPARE, not CANNOT) |
+| Several matches | "call Marie", with two Maries | The phone's own contact search, opened on the name, to choose from (PREPARE, not CANNOT) (D67) |
 | Contact without a number | "call Marie" | No phone number for Marie |
 | Element not on screen | "tap Settings" | "Settings" isn't on this screen |
 | No text field | "type hello" | No text field here |

@@ -24,7 +24,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D18 | 2026-12-26 | The model outputs actions, never free-text replies | It is a voice-to-action model, not a chatbot; also faster | Active |
 | D19 | 2026-12-26 | No live transcription: the user talks and sees the actions happen. A short, clear text appears only when needed (not possible, confirmation...) | The experience must feel very fast, with the actions as the main feedback | Active |
 | D20 | 2026-12-26 | Undo is an action, with a history of the chain; corrections while talking replace the last action. The model sees the last few actions. Details in [experience.md](design/experience.md) | Acting early means being wrong sometimes, so fixing it must feel natural | Active |
-| D21 | 2026-12-26 | Display for each situation as described in [experience.md](design/experience.md) | Clear and consistent without slowing the user down | Active |
+| D21 | 2026-12-26 | Display for each situation as described in [experience.md](design/experience.md) | Clear and consistent without slowing the user down | Replaced by D69 |
 | D22 | 2026-12-26 | One sentence can trigger two actions from the start; longer chains come later | Shows the value of acting while talking, while keeping data and test set manageable | Active |
 | D23 | 2026-12-26 | Messages: SMS only at first. The text can be in the same sentence, or asked for afterwards | Works the same on every phone, without driving another app | Active |
 | D24 | 2026-12-26 | The experience must be natural and easy even for elderly people | No hidden gesture, nothing to hold or remember | Active |
@@ -69,6 +69,10 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D63 | 2026-12-26 | The French practice set is approved, including "commande une pizza" answered with "Can't do that yet" | Reviewed by the user | Active |
 | D64 | 2026-12-26 | A second test set, "natural speech", is built from real sentences once v0 is used on the phone. v1 is decided from v0's score on it. The current test set stays frozen, to check the designed commands | v0's 98% in French says the rules follow our design, not that they understand real speech, and leaves v1 almost no room to do better | Active |
 | D65 | 2026-12-26 | TinyASR is the speech model for v0, with its two small models, French and English. GigaAM is dropped | On the Pixel 6a, half of the words appear within about 250 ms, against 830 ms for GigaAM, with 183 MB of memory against 638 MB. The user's own recordings still have to confirm how well it understands them. Results in [step2.md](plan/step2.md) | Active |
+| D66 | 2026-12-26 | The English practice set is approved. It is in the same files as the French one (D62) | Reviewed by the user | Active |
+| D67 | 2026-12-26 | Cadence stays as hidden as possible: voice in, actions on the phone. When several contacts match, the phone's own list is used (its contact search opens on the name). Cadence shows no list of its own | Cadence is not another app with its own interface | Active |
+| D68 | 2026-12-26 | When a question is on screen, only "yes", "oui" and "vas-y" confirm immediately. Words that can start another command ("call", "send", "go", "appelle", "envoie") confirm at the pause, if nothing follows. Refines D39 | With "Call Paul?" on screen, "call Marie" called Paul | Active |
+| D69 | 2026-12-26 | Cadence shows only the bubble, the glow and, when needed, one short line of text: a question ("Call?", "For how long?") or why nothing happened ("Can't do that yet"). No undo button, no suggested names, no label after an action. Details in [experience.md](design/experience.md) | Follows D67. The line stays for safety, and so the user knows why nothing happened | Active |
 
 ## Open
 

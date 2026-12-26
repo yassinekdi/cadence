@@ -40,5 +40,6 @@ data class Answer(
     val replacesLast: Boolean = false,
 )
 
-/** Called after each word or pause, with all the words heard so far. */
-fun decide(state: State): Answer = French(state).decide()
+/** Called after each word or pause, with all the words heard so far. The language is not given (D33): a command
+ * starts with a word of its own language, so the other language has nothing to say about it. */
+fun decide(state: State): Answer = French(state).decide().takeIf { it != WAIT } ?: English(state).decide()

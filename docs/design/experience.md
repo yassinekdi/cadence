@@ -1,8 +1,8 @@
 # User experience
 
-Status: approved (D19 to D34).
+Status: approved (D19 to D34, D67 to D69).
 
-**Principle:** the user talks and sees the phone act. The action itself is the feedback. The app only shows something when the screen alone doesn't say enough (D19).
+**Principle:** the user talks and sees the phone act. The action itself is the feedback. Cadence stays as hidden as possible: only the bubble, the glow and, when needed, one short line of text (D67, D69).
 
 It must be easy even for elderly people (D24).
 
@@ -35,20 +35,17 @@ Commands that are already clear run without waiting. The others wait about 0.5 s
 | Situation | Display |
 |---|---|
 | Listening | A soft glow on the edge of the screen. No live transcription (D19) |
-| Action done, visible on screen (open, scroll, tap...) | No message |
-| Action done, not visible on screen (timer...) | Short label: "Timer: 10 min" |
-| After any action that can be undone | A small undo button for a few seconds |
+| Action done | Nothing. To undo it, say "undo" |
+| Several contacts match | The phone's own contact search, opened on the name (D67) |
 | Confirmation needed | The real screen, ready for the last step (dialer open on Marie, SMS written), with a short question that names the action: "Call?" / "Send?", "Appeler ?" / "Envoyer ?" (D29) |
-| Not possible (CANNOT) | Short label with what was understood, and a way forward: "No contact: Marie" [Maria] [Marine] |
-| Unsupported request | "Can't do that yet" [See what I can do] |
+| Not possible (CANNOT) | One line with what was understood: "No contact: Marie" |
+| Unsupported request | "Can't do that yet" |
 
 - Texts are fixed in the app, in English and French. The model only outputs a code (D18).
-- Buttons can also be said out loud.
-- First use, or a long silence while listening: 2 or 3 examples that fit the current screen.
 
 ## Answering a confirmation
 
-The user says "yes", "go" or the action's name ("oui", "vas-y", "envoie"), or taps the question. A spoken answer counts only once the question is on screen. "No" cancels. Without an answer, nothing is sent or called (D30).
+The user says "yes", "go" or the action's name ("oui", "vas-y", "envoie"), or taps the question. "Go" and the action's name count only if nothing follows (D68). A spoken answer counts only once the question is on screen. "No" cancels. Without an answer, nothing is sent or called (D30).
 
 ## Touching while talking
 

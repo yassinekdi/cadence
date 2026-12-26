@@ -85,7 +85,16 @@ Built on the emulator, then tried by the user on the phone.
 - Same for English, with its own practice sentences. Check that French did not get worse
 - Fix the data format if needed, then freeze it (D47)
 
-**French results (2026-12-26),** `eval/replay.py eval/rules.py`: on the test set (designed commands, written text), precision 98%, recall 98%, nothing sent or called without a yes, 1 action too early. On the practice set, 100%. This shows that the rules follow our design, not real-life quality, which the natural speech test set will measure (D64). English is not written yet.
+**Results (2026-12-26),** `eval/replay.py eval/rules.py`, on the test set (designed commands, written text):
+
+| | Precision | Recall | Sent or called without a yes |
+|---|---|---|---|
+| French | 100% | 100% | 0 |
+| English | 100% | 98% | 0 |
+
+- Before the last fix: French 98% and 98%, English 98% and 96%. The score showed that "app not found" was weak, so we added two practice sentences for it
+- This shows that the rules follow our design, not real-life quality, which the natural speech test set will measure (D64)
+- Left before the end of this stage: freeze the data format (D47)
 
 **Done when:** precision is at least 95%, recall at least 85%, and nothing is sent or called without a yes, in both languages on the test set. The format is frozen.
 

@@ -71,4 +71,4 @@ Improve timing (act earlier) and robustness (noise, hesitations, corrections). C
 
 ## Next
 
-Step 1 is finished. Step 2, following [step2.md](step2.md): speech speed test in progress, French rules written. Next: the small app with three commands, and the English rules.
+Step 1 is finished. Step 2, following [step2.md](step2.md): speech speed test in progress, French and English rules written. Next: the small app with three commands.

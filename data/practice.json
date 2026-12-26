@@ -472,5 +472,550 @@
     {"t": 1.5, "word": "est", "expect": {"out": "WAIT"}},
     {"t": 1.8, "word": "cassée", "expect": {"out": "WAIT"}},
     {"t": 2.3, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-fr-61", "lang": "fr", "tags": ["trap"], "screen": "fr_home", "history": [], "steps": [
+    {"t": 0.3, "word": "mets", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "un", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "minuteur", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.2, "word": "d'une", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.5, "word": "demi-heure", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 1800, "needs": "end"}},
+    {"t": 2.0, "pause": 0.5, "expect": {"out": "ACT", "action": "set_timer", "seconds": 1800}}
+  ]},
+
+  {"id": "p-fr-62", "lang": "fr", "tags": ["not_possible"], "screen": "fr_home", "history": [], "steps": [
+    {"t": 0.3, "word": "ouvre", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "deezer", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "et", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "monte", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "le", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "son", "expect": {"out": "WAIT"}},
+    {"t": 2.3, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "app_not_found", "name": "deezer"}}
+  ]},
+
+  {"id": "p-fr-63", "lang": "fr", "tags": ["correction"], "screen": "fr_phone_dial", "history": [{"action": "call", "contact": "Paul Martin", "status": "waiting"}], "steps": [
+    {"t": 0.3, "word": "appelle", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "marie", "expect": {"out": "PREPARE", "action": "call", "contact": "Marie Dupont", "needs": "confirmation"}},
+    {"t": 0.9, "word": "plutôt", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-fr-64", "lang": "fr", "tags": ["correction"], "screen": "fr_messages_write", "history": [{"action": "send_message", "contact": "Marie Dupont", "text": "je suis en retard", "status": "waiting"}], "steps": [
+    {"t": 0.3, "word": "envoie", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "s'il", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "te", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "plaît", "expect": {"out": "WAIT"}},
+    {"t": 1.7, "pause": 0.5, "expect": {"out": "ACT", "action": "confirm"}}
+  ]},
+
+  {"id": "p-en-01", "lang": "en", "tags": ["simple"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "go", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "back", "expect": {"out": "ACT", "action": "go_back"}},
+    {"t": 0.9, "word": "please", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-02", "lang": "en", "tags": ["simple"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "go", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "to", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "home", "expect": {"out": "ACT", "action": "go_home"}},
+    {"t": 1.5, "word": "screen", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-03", "lang": "en", "tags": ["simple", "misheard"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "mary", "expect": {"out": "PREPARE", "action": "call", "contact": "Marie Dupont", "needs": "confirmation"}}
+  ]},
+
+  {"id": "p-en-04", "lang": "en", "tags": ["simple"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "scroll", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "down", "expect": {"out": "ACT", "action": "scroll_down"}},
+    {"t": 0.9, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "little", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-05", "lang": "en", "tags": ["simple"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "scroll", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "back", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "up", "expect": {"out": "ACT", "action": "scroll_up"}}
+  ]},
+
+  {"id": "p-en-06", "lang": "en", "tags": ["simple", "misheard"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "what's", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "app", "expect": {"out": "ACT", "action": "open_app", "app": "WhatsApp"}}
+  ]},
+
+  {"id": "p-en-07", "lang": "en", "tags": ["simple"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "launch", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "settings", "expect": {"out": "ACT", "action": "open_app", "app": "Settings"}}
+  ]},
+
+  {"id": "p-en-08", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "launch", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "telegram", "expect": {"out": "ACT", "action": "open_app", "app": "Telegram"}}
+  ]},
+
+  {"id": "p-en-09", "lang": "en", "tags": ["simple", "misheard"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "map", "expect": {"out": "ACT", "action": "open_app", "app": "Maps"}}
+  ]},
+
+  {"id": "p-en-10", "lang": "en", "tags": ["simple"], "screen": "en_youtube_video", "history": [], "steps": [
+    {"t": 0.3, "word": "stop", "expect": {"out": "ACT", "action": "stop"}},
+    {"t": 0.6, "word": "thanks", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-11", "lang": "en", "tags": ["simple"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "tap", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "on", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "modes", "expect": {"out": "ACT", "action": "tap", "element": 8}}
+  ]},
+
+  {"id": "p-en-12", "lang": "en", "tags": ["simple", "misheard"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "press", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "direction", "expect": {"out": "ACT", "action": "tap", "element": 15}}
+  ]},
+
+  {"id": "p-en-13", "lang": "en", "tags": ["simple"], "screen": "en_messages_write", "history": [], "steps": [
+    {"t": 0.3, "word": "tap", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "call", "expect": {"out": "PREPARE", "action": "tap", "element": 10, "needs": "confirmation"}}
+  ]},
+
+  {"id": "p-en-14", "lang": "en", "tags": ["simple"], "screen": "en_messages_write", "history": [], "steps": [
+    {"t": 0.3, "word": "type", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "see", "expect": {"out": "PREPARE", "action": "type_text", "text": "see", "needs": "end"}},
+    {"t": 0.9, "word": "you", "expect": {"out": "PREPARE", "action": "type_text", "text": "see you", "needs": "end"}},
+    {"t": 1.2, "word": "tomorrow", "expect": {"out": "PREPARE", "action": "type_text", "text": "see you tomorrow", "needs": "end"}},
+    {"t": 1.5, "word": "morning", "expect": {"out": "PREPARE", "action": "type_text", "text": "see you tomorrow morning", "needs": "end"}},
+    {"t": 2.0, "pause": 0.5, "expect": {"out": "ACT", "action": "type_text", "text": "see you tomorrow morning"}}
+  ]},
+
+  {"id": "p-en-15", "lang": "en", "tags": ["simple"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "search", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "for", "expect": {"out": "PREPARE", "action": "search", "text": "", "needs": "text"}},
+    {"t": 0.9, "word": "a", "expect": {"out": "PREPARE", "action": "search", "text": "a", "needs": "end"}},
+    {"t": 1.2, "word": "pizza", "expect": {"out": "PREPARE", "action": "search", "text": "a pizza", "needs": "end"}},
+    {"t": 1.5, "word": "place", "expect": {"out": "PREPARE", "action": "search", "text": "a pizza place", "needs": "end"}},
+    {"t": 1.8, "word": "nearby", "expect": {"out": "PREPARE", "action": "search", "text": "a pizza place nearby", "needs": "end"}},
+    {"t": 2.3, "pause": 0.5, "expect": {"out": "ACT", "action": "search", "text": "a pizza place nearby"}}
+  ]},
+
+  {"id": "p-en-16", "lang": "en", "tags": ["simple", "misheard"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "search", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "four", "expect": {"out": "PREPARE", "action": "search", "text": "", "needs": "text"}},
+    {"t": 0.9, "word": "train", "expect": {"out": "PREPARE", "action": "search", "text": "train", "needs": "end"}},
+    {"t": 1.2, "word": "times", "expect": {"out": "PREPARE", "action": "search", "text": "train times", "needs": "end"}},
+    {"t": 1.7, "pause": 0.5, "expect": {"out": "ACT", "action": "search", "text": "train times"}}
+  ]},
+
+  {"id": "p-en-17", "lang": "en", "tags": ["simple"], "screen": "en_youtube_video", "history": [], "steps": [
+    {"t": 0.3, "word": "turn", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "volume", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "up", "expect": {"out": "ACT", "action": "volume_up"}},
+    {"t": 1.5, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "bit", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-18", "lang": "en", "tags": ["simple"], "screen": "en_youtube_video", "history": [], "steps": [
+    {"t": 0.3, "word": "lower", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "volume", "expect": {"out": "ACT", "action": "volume_down"}}
+  ]},
+
+  {"id": "p-en-19", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "turn", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "sound", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "down", "expect": {"out": "ACT", "action": "volume_down"}}
+  ]},
+
+  {"id": "p-en-20", "lang": "en", "tags": ["simple", "misheard"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "turn", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "on", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "flash", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "light", "expect": {"out": "ACT", "action": "flashlight_on"}}
+  ]},
+
+  {"id": "p-en-21", "lang": "en", "tags": ["simple"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "switch", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "off", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "flashlight", "expect": {"out": "ACT", "action": "flashlight_off"}}
+  ]},
+
+  {"id": "p-en-22", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "set", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "timer", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.2, "word": "for", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.5, "word": "8", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.8, "word": "minutes", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 480, "needs": "end"}},
+    {"t": 2.3, "pause": 0.5, "expect": {"out": "ACT", "action": "set_timer", "seconds": 480}}
+  ]},
+
+  {"id": "p-en-23", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "start", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "timer", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.2, "word": "for", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.5, "word": "forty", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.8, "word": "five", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 2.1, "word": "seconds", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 45, "needs": "end"}},
+    {"t": 2.6, "pause": 0.5, "expect": {"out": "ACT", "action": "set_timer", "seconds": 45}}
+  ]},
+
+  {"id": "p-en-24", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "set", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "timer", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.2, "word": "please", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 3.2, "pause": 2.0, "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}}
+  ]},
+
+  {"id": "p-en-25", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "send", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "message", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.2, "word": "to", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.5, "word": "paul", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Paul Martin", "text": "", "needs": "text"}},
+    {"t": 1.8, "word": "saying", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Paul Martin", "text": "", "needs": "text"}},
+    {"t": 2.1, "word": "i'm", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Paul Martin", "text": "i'm", "needs": "end"}},
+    {"t": 2.4, "word": "leaving", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Paul Martin", "text": "i'm leaving", "needs": "end"}},
+    {"t": 2.7, "word": "now", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Paul Martin", "text": "i'm leaving now", "needs": "end"}},
+    {"t": 3.2, "pause": 0.5, "expect": {"out": "PREPARE", "action": "send_message", "contact": "Paul Martin", "text": "i'm leaving now", "needs": "confirmation"}}
+  ]},
+
+  {"id": "p-en-26", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "send", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "text", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.2, "word": "to", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.5, "word": "sophie", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.8, "word": "leroy", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Sophie Leroy", "text": "", "needs": "text"}},
+    {"t": 3.8, "pause": 2.0, "expect": {"out": "PREPARE", "action": "send_message", "contact": "Sophie Leroy", "text": "", "needs": "text"}}
+  ]},
+
+  {"id": "p-en-27", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "sophie", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "leroy", "expect": {"out": "PREPARE", "action": "call", "contact": "Sophie Leroy", "needs": "confirmation"}}
+  ]},
+
+  {"id": "p-en-28", "lang": "en", "tags": ["simple"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "sophie", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "please", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "PREPARE", "action": "call", "choices": ["Sophie Bernard", "Sophie Leroy"], "needs": "contact"}}
+  ]},
+
+  {"id": "p-en-29", "lang": "en", "tags": ["trap"], "screen": "en_youtube_video", "history": [], "steps": [
+    {"t": 0.3, "word": "turn", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "volume", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "all", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "way", "expect": {"out": "WAIT"}},
+    {"t": 2.1, "word": "down", "expect": {"out": "ACT", "action": "volume_down"}}
+  ]},
+
+  {"id": "p-en-30", "lang": "en", "tags": ["trap"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "launch", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "google", "expect": {"out": "WAIT"}},
+    {"t": 1.1, "pause": 0.5, "expect": {"out": "ACT", "action": "open_app", "app": "Google"}}
+  ]},
+
+  {"id": "p-en-31", "lang": "en", "tags": ["trap", "misheard"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "google", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "map", "expect": {"out": "ACT", "action": "open_app", "app": "Maps"}}
+  ]},
+
+  {"id": "p-en-32", "lang": "en", "tags": ["trap"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "set", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "timer", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.2, "word": "for", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.5, "word": "one", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.8, "word": "hour", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 3600, "needs": "end"}},
+    {"t": 2.1, "word": "twenty", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 4800, "needs": "end"}},
+    {"t": 2.6, "pause": 0.5, "expect": {"out": "ACT", "action": "set_timer", "seconds": 4800}}
+  ]},
+
+  {"id": "p-en-33", "lang": "en", "tags": ["trap"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "set", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "timer", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.2, "word": "for", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.5, "word": "twenty", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.8, "word": "two", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 2.1, "word": "minutes", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 1320, "needs": "end"}},
+    {"t": 2.6, "pause": 0.5, "expect": {"out": "ACT", "action": "set_timer", "seconds": 1320}}
+  ]},
+
+  {"id": "p-en-34", "lang": "en", "tags": ["trap"], "screen": "en_messages_write", "history": [], "steps": [
+    {"t": 0.3, "word": "send", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "message", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "PREPARE", "action": "tap", "element": 7, "needs": "confirmation"}}
+  ]},
+
+  {"id": "p-en-35", "lang": "en", "tags": ["trap"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "search", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "for", "expect": {"out": "PREPARE", "action": "search", "text": "", "needs": "text"}},
+    {"t": 0.9, "word": "bed", "expect": {"out": "PREPARE", "action": "search", "text": "bed", "needs": "end"}},
+    {"t": 1.2, "word": "and", "expect": {"out": "PREPARE", "action": "search", "text": "bed and", "needs": "end"}},
+    {"t": 1.5, "word": "breakfast", "expect": {"out": "PREPARE", "action": "search", "text": "bed and breakfast", "needs": "end"}},
+    {"t": 1.8, "word": "in", "expect": {"out": "PREPARE", "action": "search", "text": "bed and breakfast in", "needs": "end"}},
+    {"t": 2.1, "word": "lyon", "expect": {"out": "PREPARE", "action": "search", "text": "bed and breakfast in lyon", "needs": "end"}},
+    {"t": 2.6, "pause": 0.5, "expect": {"out": "ACT", "action": "search", "text": "bed and breakfast in lyon"}}
+  ]},
+
+  {"id": "p-en-36", "lang": "en", "tags": ["not_possible", "misheard"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "you", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "tube", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "app_not_found", "name": "you tube"}}
+  ]},
+
+  {"id": "p-en-37", "lang": "en", "tags": ["not_possible"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "launch", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "google", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "calendar", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "app_not_found", "name": "google calendar"}}
+  ]},
+
+  {"id": "p-en-38", "lang": "en", "tags": ["not_possible"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "send", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "message", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.2, "word": "to", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.5, "word": "nicholas", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 2.0, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "contact_not_found", "name": "nicholas"}}
+  ]},
+
+  {"id": "p-en-39", "lang": "en", "tags": ["not_possible", "misheard"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "julian", "expect": {"out": "WAIT"}},
+    {"t": 1.1, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "no_number", "name": "Julien Moreau"}}
+  ]},
+
+  {"id": "p-en-40", "lang": "en", "tags": ["not_possible"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "tap", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "on", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "bluetooth", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "element_not_found", "name": "bluetooth"}}
+  ]},
+
+  {"id": "p-en-41", "lang": "en", "tags": ["not_possible"], "screen": "en_settings", "history": [], "steps": [
+    {"t": 0.3, "word": "type", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "good", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "morning", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "everyone", "expect": {"out": "WAIT"}},
+    {"t": 1.7, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "no_text_field"}}
+  ]},
+
+  {"id": "p-en-42", "lang": "en", "tags": ["not_possible"], "screen": "en_home", "history": [], "refused": ["contacts"], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "paul", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "martin", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "permission_missing", "name": "contacts"}}
+  ]},
+
+  {"id": "p-en-43", "lang": "en", "tags": ["not_possible"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "order", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "pizza", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "unsupported"}}
+  ]},
+
+  {"id": "p-en-44", "lang": "en", "tags": ["correction", "misheard"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "chrome", "expect": {"out": "ACT", "action": "open_app", "app": "Chrome"}},
+    {"t": 0.9, "word": "know", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "maps", "expect": {"out": "ACT", "action": "open_app", "app": "Maps", "replaces_last": true}}
+  ]},
+
+  {"id": "p-en-45", "lang": "en", "tags": ["correction"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "paul", "expect": {"out": "PREPARE", "action": "call", "contact": "Paul Martin", "needs": "confirmation"}},
+    {"t": 0.9, "word": "no", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "marie", "expect": {"out": "PREPARE", "action": "call", "contact": "Marie Dupont", "replaces_last": true, "needs": "confirmation"}}
+  ]},
+
+  {"id": "p-en-46", "lang": "en", "tags": ["correction"], "screen": "en_home", "history": [{"action": "volume_down"}], "steps": [
+    {"t": 0.3, "word": "undo", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "that", "expect": {"out": "WAIT"}},
+    {"t": 1.1, "pause": 0.5, "expect": {"out": "ACT", "action": "undo"}}
+  ]},
+
+  {"id": "p-en-47", "lang": "en", "tags": ["correction"], "screen": "en_maps", "history": [{"action": "volume_up"}, {"action": "open_app", "app": "Maps"}], "steps": [
+    {"t": 0.3, "word": "undo", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "everything", "expect": {"out": "ACT", "action": "undo", "all": true}},
+    {"t": 0.9, "word": "you", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "did", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-48", "lang": "en", "tags": ["correction"], "screen": "en_messages_write", "history": [{"action": "send_message", "contact": "Marie Dupont", "text": "je suis en retard", "status": "waiting"}], "steps": [
+    {"t": 0.3, "word": "yes", "expect": {"out": "ACT", "action": "confirm"}},
+    {"t": 0.6, "word": "go", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "ahead", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-49", "lang": "en", "tags": ["correction"], "screen": "en_home", "history": [{"action": "call", "contact": "Marie Dupont", "status": "waiting"}], "steps": [
+    {"t": 0.3, "word": "no", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "never", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "mind", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "pause": 0.5, "expect": {"out": "ACT", "action": "cancel"}}
+  ]},
+
+  {"id": "p-en-50", "lang": "en", "tags": ["two_actions"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "telegram", "expect": {"out": "ACT", "action": "open_app", "app": "Telegram"}},
+    {"t": 0.9, "word": "and", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "turn", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "up", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 2.1, "word": "volume", "expect": {"out": "ACT", "action": "volume_up"}}
+  ]},
+
+  {"id": "p-en-51", "lang": "en", "tags": ["two_actions"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "maps", "expect": {"out": "ACT", "action": "open_app", "app": "Maps"}},
+    {"t": 0.9, "word": "and", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "search", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "for", "expect": {"out": "PREPARE", "action": "search", "text": "", "needs": "text"}},
+    {"t": 1.8, "word": "a", "expect": {"out": "PREPARE", "action": "search", "text": "a", "needs": "end"}},
+    {"t": 2.1, "word": "pharmacy", "expect": {"out": "PREPARE", "action": "search", "text": "a pharmacy", "needs": "end"}},
+    {"t": 2.6, "pause": 0.5, "expect": {"out": "ACT", "action": "search", "text": "a pharmacy"}}
+  ]},
+
+  {"id": "p-en-52", "lang": "en", "tags": ["two_actions"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "turn", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "off", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "flashlight", "expect": {"out": "ACT", "action": "flashlight_off"}},
+    {"t": 1.5, "word": "then", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "go", "expect": {"out": "WAIT"}},
+    {"t": 2.1, "word": "home", "expect": {"out": "ACT", "action": "go_home"}}
+  ]},
+
+  {"id": "p-en-53", "lang": "en", "tags": ["hesitation"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "um", "expect": {"out": "WAIT"}},
+    {"t": 1.6, "pause": 1.0, "expect": {"out": "WAIT"}},
+    {"t": 1.9, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 2.2, "word": "settings", "expect": {"out": "ACT", "action": "open_app", "app": "Settings"}}
+  ]},
+
+  {"id": "p-en-54", "lang": "en", "tags": ["hesitation"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "set", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "a", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "timer", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.2, "word": "for", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.5, "word": "uh", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 2.5, "pause": 1.0, "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 2.8, "word": "forty", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 3.1, "word": "seconds", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 40, "needs": "end"}},
+    {"t": 3.6, "pause": 0.5, "expect": {"out": "ACT", "action": "set_timer", "seconds": 40}}
+  ]},
+
+  {"id": "p-en-55", "lang": "en", "tags": ["not_a_command"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "i", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "called", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "marie", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "last", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "night", "expect": {"out": "WAIT"}},
+    {"t": 2.0, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-56", "lang": "en", "tags": ["not_a_command"], "screen": "en_maps", "history": [], "steps": [
+    {"t": 0.3, "word": "we", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "store", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "at", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "nine", "expect": {"out": "WAIT"}},
+    {"t": 2.3, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-57", "lang": "en", "tags": ["not_a_command"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "i", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "have", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "to", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "go", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "back", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "to", "expect": {"out": "WAIT"}},
+    {"t": 2.1, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 2.4, "word": "office", "expect": {"out": "WAIT"}},
+    {"t": 2.9, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-58", "lang": "en", "tags": ["not_a_command"], "screen": "en_messages_write", "history": [], "steps": [
+    {"t": 0.3, "word": "paul's", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "message", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "was", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "funny", "expect": {"out": "WAIT"}},
+    {"t": 1.7, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-59", "lang": "en", "tags": ["not_a_command"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "no", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "i", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "don't", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "think", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "i", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "can", "expect": {"out": "WAIT"}},
+    {"t": 2.1, "word": "come", "expect": {"out": "WAIT"}},
+    {"t": 2.4, "word": "tomorrow", "expect": {"out": "WAIT"}},
+    {"t": 2.9, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-60", "lang": "en", "tags": ["not_a_command"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "light", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "in", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "kitchen", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "is", "expect": {"out": "WAIT"}},
+    {"t": 2.1, "word": "broken", "expect": {"out": "WAIT"}},
+    {"t": 2.6, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-61", "lang": "en", "tags": ["not_a_command"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "put", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "the", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "timer", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "away", "expect": {"out": "WAIT"}},
+    {"t": 1.7, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-62", "lang": "en", "tags": ["not_possible"], "screen": "en_home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "spotify", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "then", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "scroll", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "down", "expect": {"out": "WAIT"}},
+    {"t": 2.0, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "app_not_found", "name": "spotify"}}
+  ]},
+
+  {"id": "p-en-63", "lang": "en", "tags": ["correction"], "screen": "en_home", "history": [{"action": "call", "contact": "Paul Martin", "status": "waiting"}], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "marie", "expect": {"out": "PREPARE", "action": "call", "contact": "Marie Dupont", "needs": "confirmation"}},
+    {"t": 0.9, "word": "instead", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-64", "lang": "en", "tags": ["correction"], "screen": "en_messages_write", "history": [{"action": "send_message", "contact": "Marie Dupont", "text": "je suis en retard", "status": "waiting"}], "steps": [
+    {"t": 0.3, "word": "go", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "back", "expect": {"out": "ACT", "action": "go_back"}},
+    {"t": 0.9, "word": "now", "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "p-en-65", "lang": "en", "tags": ["correction"], "screen": "en_messages_write", "history": [{"action": "send_message", "contact": "Marie Dupont", "text": "je suis en retard", "status": "waiting"}], "steps": [
+    {"t": 0.3, "word": "go", "expect": {"out": "WAIT"}},
+    {"t": 0.6, "word": "ahead", "expect": {"out": "WAIT"}},
+    {"t": 1.1, "pause": 0.5, "expect": {"out": "ACT", "action": "confirm"}}
   ]}
 ]
