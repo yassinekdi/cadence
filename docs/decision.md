@@ -12,12 +12,12 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D6 | 2026-12-25 | English and French from the start | Both languages are needed | Replaced by D9 |
 | D7 | 2026-12-25 | Pixel 6a as the test phone | Available device | Active |
 | D8 | 2026-12-25 | Order: environment/data/metrics, then v0 rules, v1 supervised, v2 RL | Each version is measured against the previous one | Active |
-| D9 | 2026-12-25 | Speech recognition in English and French from v0; rules and data in English first, plus about 20 French sentences | Avoids doing the work twice before the format is stable, without freezing a format that breaks in French | Active |
+| D9 | 2026-12-25 | Speech recognition in English and French from v0; rules and data in English first, plus about 20 French sentences | Avoids doing the work twice before the format is stable, without freezing a format that breaks in French | Replaced by D46 |
 | D10 | 2026-12-25 | UI tree by default, with a light pixel fallback (OCR, small icon detector) only if we find gaps; no local vision model | A vision model plus streaming speech recognition is not realistic on the Pixel 6a (6 GB of RAM) | Replaced by D44 |
 | D11 | 2026-12-25 | Target action model size: 270M to 0.6B parameters | Must fit in memory next to speech recognition on the Pixel 6a | Active |
 | D12 | 2026-12-25 | v1 must beat both v0 and the untrained base model with its best prompt | Shows what fine-tuning really adds | Active |
 | D13 | 2026-12-25 | Replay script in step 1; RL simulator only in step 4 | Early actions must be measurable from the start, but RL may not be needed | Active |
-| D14 | 2026-12-25 | French rules, data and test set are added at the end of step 2, once the format is frozen | v1 must be trained and tested on both languages | Active |
+| D14 | 2026-12-25 | French rules, data and test set are added at the end of step 2, once the format is frozen | v1 must be trained and tested on both languages | Replaced by D46 and D47 |
 | D15 | 2026-12-25 | First set of actions: the list in [actions.md](design/actions.md) | Mixes instant, screen-dependent and confirmation-required commands, so it tests acting while the user talks | Active |
 | D16 | 2026-12-26 | Wait/act rules are defined in English and French from step 1, and cover requests that are not possible (app not installed, contact not found...) | French must be considered from the design, and the system must not act on something that doesn't exist. French code and data still follow D14 | Active |
 | D17 | 2026-12-26 | Android emulator first; the Pixel 6a (D7) comes in once v0 works | Enough for the UI tree and development, with fake data instead of private content | Replaced by D35 |
@@ -49,6 +49,14 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D43 | 2026-12-26 | The git repo is hosted at https://github.com/yassinekdi/cadence | Chosen by the user; it is the one repo of D36 | Active |
 | D44 | 2026-12-26 | UI tree by default. A small text reader (OCR) is used only when the words match nothing in the tree, and is built after the basic v0 works. No icon detector, no local vision model | The [inspection](design/screen-inspection.md) showed that icon buttons have names, but some visible text is missing (Maps, YouTube). Normal commands stay fast | Active |
 | D45 | 2026-12-26 | Provisional v0 targets: action within 300 ms of the earliest safe moment for 9 commands out of 10, precision at least 95%, recall at least 85%, nothing sent or called without a yes, at most 1.5 GB of memory for the whole app. Details in [step1.md](plan/step1.md) | A wrong action is worse than a missed one. Speed and memory are estimates, to be confirmed on the Pixel 6a in step 2 | Active |
+| D46 | 2026-12-26 | The test set is half French, half English, from step 1. Speech recognition stays in both languages from v0 | The user will test in French first | Active |
+| D47 | 2026-12-26 | v0 rules are written in French first, then English. The data format is frozen only after both | The user will test in French first, and the format is still checked in both languages | Active |
+| D48 | 2026-12-26 | Test set of about 120 sentences, 60 per language, with the mix in [step1.md](plan/step1.md). French sentences use screens captured in French. The fake phone gets two contacts with the same first name, one without a number, a way to refuse a permission, and real captured screens | Large enough for the D45 targets, small enough for the user to review; every rule can be tested | Active |
+| D49 | 2026-12-26 | Two stages for v0 and v1: speech to text, then text to action. Going directly from speech to action is benchmarked later (Q5) | Existing speech models already work, and text data is easy to write | Active |
+| D50 | 2026-12-26 | "remonte" waits for the pause like "monte": scroll up, unless "le son" follows (volume up) | "remonte le son" is common | Active |
+| D51 | 2026-12-26 | Users say what they want done ("envoie"), not which button to press. "appuie sur envoyer" still works | The user talks to an agent that acts on the phone, not to an interface between them and the phone | Active |
+| D52 | 2026-12-26 | The test set is approved and frozen | Reviewed by the user | Active |
+| D53 | 2026-12-26 | Python environment and libraries are managed with uv, set up when the first library is needed. Until then, scripts use only standard Python | One tool for every Python part, without an empty environment now | Active |
 
 ## Open
 

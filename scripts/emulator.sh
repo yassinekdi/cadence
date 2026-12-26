@@ -6,7 +6,7 @@
 #   scripts/emulator.sh start   start it and wait until it is ready (HEADLESS=1 for no window)
 #   scripts/emulator.sh stop    shut it down
 #   scripts/emulator.sh reset   start it again with everything erased
-#   scripts/emulator.sh data    add the fake contacts of data/phone.json, and one fake SMS from each
+#   scripts/emulator.sh data    add the fake contacts of data/phone.json, and one fake SMS from each that has a number
 #
 #   PHONE=pixel6a  Pixel 6a, Android 16 (default)
 #   PHONE=small    small screen, Android 14, large text
@@ -110,10 +110,13 @@ for contact in json.load(open(path))["contacts"]:
     rows = shell("content", "query", "--uri", RAW, "--projection", "_id")
     raw_id = max(int(i) for i in re.findall(r"_id=(\d+)", rows))
     for kind, value in (("name", name), ("phone_v2", phone)):
+        if value is None:   # a contact without a number
+            continue
         shell("content", "insert", "--uri", DATA, "--bind", f"raw_contact_id:i:{raw_id}",
               "--bind", f"mimetype:s:vnd.android.cursor.item/{kind}", "--bind", f"data1:s:{value}")
-    subprocess.run([adb, "-s", serial, "emu", "sms", "send", phone, f"Hello, this is {name}"],
-                   check=True, capture_output=True)
+    if phone:
+        subprocess.run([adb, "-s", serial, "emu", "sms", "send", phone, f"Hello, this is {name}"],
+                       check=True, capture_output=True)
     print(f"{name}: added")
 PY
 }

@@ -11,7 +11,10 @@
   ],
   "contacts": [
     {"name": "Marie Dupont", "phone": "0100000001"},
-    {"name": "Paul Martin", "phone": "0100000002"}
+    {"name": "Paul Martin", "phone": "0100000002"},
+    {"name": "Sophie Bernard", "phone": "0100000003"},
+    {"name": "Sophie Leroy", "phone": "0100000004"},
+    {"name": "Julien Moreau", "phone": null}
   ],
   "screens": {
     "home": {"app": "Home", "elements": [

@@ -30,6 +30,7 @@ At each new word, the system gives one output:
 | Flashlight on/off | turn on the flashlight | allume la lampe, éteins la lampe torche | on/off and "flashlight"/"lampe" are both known |
 | Set timer | set a timer for [duration] | mets un minuteur de [duration] | PREPARE at "timer"/"minuteur": the timer screen opens (D40). ACT when a number and a unit are known, at the pause ("one hour" may become "one hour thirty") |
 | Send message (SMS, D23) | send a message to [contact] (saying [text]) | envoie un message à [contact] (pour dire [text]) | never directly: PREPARE at "message", the messages app opens; at the contact, the conversation opens (D40). Ask for the text if it is missing, then confirmation showing the text |
+| Send what is written | send | envoie | never directly: when a written message is on screen and no question is, PREPARE at the pause ("a message to..." may follow), then confirmation (D51) |
 | Call | call [contact] | appelle [contact] | never directly: PREPARE, then confirmation |
 | Undo | undo, no (just after an action) | annule, non (just after an action) | "undo"/"annule": at the pause, because "everything"/"tout" may follow. "no"/"non": at the pause, because a correction may follow |
 | Stop | stop | stop | immediately |
@@ -43,7 +44,7 @@ At each new word, the system gives one output:
 | Heard so far | Output | Why |
 |---|---|---|
 | "turn" | WAIT | volume or flashlight |
-| "monte" | WAIT | "monte le son" (volume) or "monte" alone (scroll up, at the pause) |
+| "monte", "remonte" | WAIT | "monte le son" (volume) or "monte" alone (scroll up, at the pause) (D50) |
 | "open Google" | WAIT | Google, Google Maps, Google Photos |
 | "set a timer for twenty" | PREPARE, timer screen open | "twenty-five", and no unit yet |
 | "mets un minuteur de vingt" | PREPARE, timer screen open | "vingt-cinq", and no unit yet |

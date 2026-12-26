@@ -59,15 +59,37 @@ Speed and memory are estimates, to be confirmed on the Pixel 6a at the start of 
 
 ## 4. Test set
 
-- English sentences covering every action, plus about 20 in French (D9)
-- Requests that are not possible, corrections, two-action sentences, hesitations, speech that isn't a command
+- Half French, half English, each covering every action (D46). The two halves are not translations of each other
+- Mix, per language (D48):
+
+| Group | Sentences |
+|---|---|
+| Simple commands | 28 |
+| Traps | 7 |
+| Not possible | 8 |
+| Corrections, undo, yes/no answers | 6 |
+| Two actions in one sentence | 3 |
+| Hesitations | 2 |
+| Not a command | 6 |
+
+- French sentences use screens captured in French
+- The user reviews the sentences before the freeze (done, D52)
 - Word timings are simulated at first. A few real recordings are added for step 2, starting with the user's voice
 
 **Done when:** every rule in [actions.md](../design/actions.md) has at least one example, and the set is frozen.
 
 ## 5. Replay script
 
-A small script that feeds the test set word by word to any version (v0, v1...) and computes the metrics.
+A small script that feeds the test set word by word to any version (v0, v1...) and computes the metrics: `eval/replay.py`.
+
+How it counts:
+
+- A command's result is what it ends on: an ACT, a CANNOT, or a PREPARE that waits for the user ("Call?", "For how long?"). A PREPARE that only opens a screen on the way is counted apart
+- A result is correct if it is the expected one with the same details, at the expected word or later
+- When a sentence ends on a word, a short silence is added, so that acting late counts as late, not missed
+- The version never receives the language (D33)
+- The screen does not change during a sentence, even after an action
+- The two `needs_ocr` sentences are left out of the scores (D44)
 
 **Done when:** it runs on the whole test set with a trivial version that always answers WAIT, and gives the expected scores.
 
