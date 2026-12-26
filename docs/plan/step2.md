@@ -44,13 +44,24 @@ Choose the speech recognition, before building on it.
 - Telling Nemotron and GigaAM the language did not help. TinyASR's language detector was right for 119 recordings of 120 after 1 s
 - The voices say "WhatsApp" and "vas-y" badly in French, so those sentences say little about the models
 
+**Results on the Pixel 6a (2026-12-26),** 15 of the recordings played at normal speed, 2 threads on the 2 big cores:
+
+| | TinyASR | GigaAM, 320 ms | GigaAM, 160 ms |
+|---|---|---|---|
+| Delay after the word, computing included: half of the words / 9 in 10 | 248 / 994 ms | 826 / 989 ms | 1928 / 2238 ms |
+| Computing, share of the time | 46% | 76% | 166%: falls behind |
+| Memory of the test app | 183 MB | 638 MB | 643 MB |
+
+- The delay counts from when the text is right for good. The phone writes the same text as the computer, except one "douze" written "12"
+- TinyASR's slowest words are those it corrects later: in one sentence, the first word was right only 1.9 s after it was said
+
 Backup: the French Zipformer (text every 640 ms) with a small English model, both in sherpa-onnx.
 
 Rejected: Kyutai 1B (500 ms delay built in), Whistle (20 to 24% of French words wrong), Kroko (text every 1.28 s), Vosk small (24% of French words wrong), Picovoice Cheetah (paid, needs internet), Moonshine (no French), Voxtral 4B (too big).
 
 **Needs:** the user, to plug the phone in, then for the recordings.
 
-**Done when:** Q3 is settled, and the speed and memory targets (D45) are confirmed or changed with the user.
+**Done when:** the speech model is chosen (TinyASR, D65) and confirmed with the user's voice, and the speed and memory targets (D45) are confirmed or changed with the user.
 
 ## 2. Small app with three commands (Pixel 6a)
 

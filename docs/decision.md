@@ -68,12 +68,12 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D62 | 2026-12-26 | The practice set (D55) is `data/practice.json`, with a readable list in [practice-set.md](design/practice-set.md), run with `eval/replay.py --practice`. The Kotlin rules (D56) are a module in `app/rules/`. `eval/rules.py` starts them once and exchanges one line of JSON per word | Same format and scoring as the test set, and the module can be reused as is by the Android app | Active |
 | D63 | 2026-12-26 | The French practice set is approved, including "commande une pizza" answered with "Can't do that yet" | Reviewed by the user | Active |
 | D64 | 2026-12-26 | A second test set, "natural speech", is built from real sentences once v0 is used on the phone. v1 is decided from v0's score on it. The current test set stays frozen, to check the designed commands | v0's 98% in French says the rules follow our design, not that they understand real speech, and leaves v1 almost no room to do better | Active |
+| D65 | 2026-12-26 | TinyASR is the speech model for v0, with its two small models, French and English. GigaAM is dropped | On the Pixel 6a, half of the words appear within about 250 ms, against 830 ms for GigaAM, with 183 MB of memory against 638 MB. The user's own recordings still have to confirm how well it understands them. Results in [step2.md](plan/step2.md) | Active |
 
 ## Open
 
 | ID | Question | Settled in |
 |---|---|---|
-| Q3 | Speech recognition that recognizes the language by itself (D33): one bilingual model, or two small ones side by side, to test on the Pixel 6a | Step 2 |
 | Q4 | Which base model to fine-tune, between 270M and 0.6B | Step 3 |
 | Q5 | Going from audio directly to action, without a text stage | After step 3 |
 | Q8 | Guided setup and practice for new users | Before sharing the app with anyone else |
