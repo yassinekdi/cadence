@@ -63,6 +63,8 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D57 | 2026-12-26 | Emulator for daily development. The Pixel 6a is used three times in step 2: the speech speed test, a small app with three commands ("ouvre [app]", "retour", "accueil") built before all the rules, and the full test of v0 | The replay cannot show how the rules cope with real speech, nor how fast it feels; better to know before writing them all | Active |
 | D58 | 2026-12-26 | Speech models are first compared on generated voices, made on our computer. The user's own recordings come afterwards, for the best one or two models | Nothing to record for models we reject, and the exact time of each word is known. Real recordings are still needed to judge accuracy | Active |
 | D59 | 2026-12-26 | Three speech models to test: Nemotron 3.5 streaming, GigaAM Multilingual v2 and TinyASR. They run on our computer first, and only the good ones go on the Pixel 6a | No model meets every need on paper. The first two are fast but heavy, the third is light but maybe too slow. Testing on the computer first avoids Android work for a rejected model | Active |
+| D60 | 2026-12-26 | Nemotron is dropped. TinyASR and GigaAM go on to the Pixel 6a, in a bare test app checked on the emulator first | On the computer, Nemotron was the weakest in French and the heaviest. Results in [step2.md](plan/step2.md) | Active |
+| D61 | 2026-12-26 | Cadence will be an open source project | Chosen by the user. TinyASR's GPL-3.0 license, which requires publishing the app's source, is then not a problem | Active |
 
 ## Open
 

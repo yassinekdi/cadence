@@ -1,0 +1,47 @@
+# Sentences read by generated voices to compare speech models (D58, D59).
+# language | what is said. Never copied from the test set.
+fr | ouvre WhatsApp s'il te plaît
+fr | ouvre Telegram
+fr | ouvre l'appareil photo
+fr | tu peux ouvrir YouTube
+fr | ouvre Spotify et cherche Stromae
+fr | lance Google Maps
+fr | reviens en arrière
+fr | reviens à l'accueil
+fr | descends un peu
+fr | fais défiler la page vers le bas
+fr | remonte tout en haut
+fr | monte un peu le son
+fr | baisse un peu le volume
+fr | allume la lampe torche
+fr | éteins la lampe
+fr | mets un minuteur de douze minutes
+fr | mets un minuteur d'une heure quarante
+fr | appelle Sophie Bernard
+fr | appelle Julien Moreau
+fr | envoie un message à Paul pour dire j'arrive dans dix minutes
+fr | envoie un message à Marie Dupont
+fr | appuie sur Bluetooth
+fr | appuie sur le bouton suivant
+fr | cherche une pharmacie de garde
+fr | écris on se voit demain matin
+fr | annule
+fr | ouvre Chrome non ouvre Messages
+fr | oui vas-y
+fr | tu as pensé à acheter du pain
+fr | je te rappelle après la réunion
+en | open WhatsApp
+en | open the camera
+en | open Spotify and search for jazz
+en | go back please
+en | go to the home screen
+en | scroll down a little
+en | turn up the volume
+en | turn off the flashlight
+en | set a timer for twelve minutes
+en | please call Sophie Bernard
+en | send a message to Paul saying I will be there in ten minutes
+en | tap Bluetooth
+en | search for a pharmacy
+en | undo everything
+en | did you remember to buy some bread

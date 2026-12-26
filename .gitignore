@@ -1,1 +1,26 @@
+# Python
 __pycache__/
+.venv/
+
+# Models and recordings (D36). They normally live in ~/cadence-models
+*.onnx
+*.onnx.data
+*.tzf
+*.gguf
+*.safetensors
+*.wav
+*.m4a
+*.mp3
+
+# Android builds and signing keys
+build/
+.gradle/
+local.properties
+*.apk
+*.aar
+*.so
+*.keystore
+*.jks
+
+# Secrets
+.env

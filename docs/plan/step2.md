@@ -16,7 +16,7 @@ Choose the speech recognition, before building on it.
 
 - Generate voices on the computer with a free text-to-speech tool: French and English commands, several voices (D58)
 - Run the three models below on the computer, playing the generated voices at normal speed (D59). Reject those with poor French or words that come out too late
-- Run the good ones on the phone in a bare test app, for real speed and memory
+- Run TinyASR and GigaAM on the phone in a bare test app, checked on the emulator first, for real speed and memory (D60). Nemotron is dropped
 - Measure for each: delay between the end of a word and its text, how often a word changes afterwards, command words and names understood correctly, language recognized correctly, memory
 - Then record the user's voice, for the best one or two models only: about 20 French and 10 English commands, including hesitations and one or two sentences that are not commands. All audio stays out of git (D36)
 - Compare the pause detection of the speech tool with Silero, a tiny model that only detects speech or silence. Add Silero only if it does better
@@ -27,8 +27,22 @@ Choose the speech recognition, before building on it.
 | Delay setting to test | 80 and 160 ms | 160 and 320 ms | 320 ms or more |
 | Memory (estimates, not on a Pixel 6a) | 750 MB to 1 GB | About 650 MB | About 95 MB for both |
 | French words wrong (published) | 10.6% at 160 ms | 7.1% at 640 ms, unknown at 160 ms | 8.8% after a second pass, live unknown |
-| License | OpenMDW-1.1 | MIT | GPL-3.0: the app's source must be published if we distribute it. To decide only if it wins |
+| License | OpenMDW-1.1 | MIT | GPL-3.0: the app's source must be published if we distribute it. Fine, Cadence will be open source (D61) |
 | Android | sherpa-onnx | ONNX Runtime, connection to write | C library, connection to write |
+
+**Results on the computer (2026-12-26),** 45 sentences in 2 or 3 generated voices, 120 recordings (scripts in `eval/speech/`):
+
+| | Nemotron, 160 ms | GigaAM, 320 ms | TinyASR |
+|---|---|---|---|
+| French sentences understood, of 90 (same sound counts, "mets" = "mais") | 58 | 76 | 74 |
+| English sentences understood, of 30 | 28 | 29 | 28 |
+| French delay after the word, 9 words in 10, without computing time | 585 ms | 778 ms | 294 ms, but wrong guesses in 69 sentences of 90. About 605 ms if we wait for a word to be confirmed, with wrong guesses in 31 |
+| Memory of the test program | 976 MB | 609 MB | 146 MB |
+| Computing, share of the time with 2 threads of a laptop | 48% | 35% | 16% |
+
+- TinyASR shows words early, but guesses their end: "Appelle Jésus", then "Appelle Julien". GigaAM and Nemotron never took a word back
+- Telling Nemotron and GigaAM the language did not help. TinyASR's language detector was right for 119 recordings of 120 after 1 s
+- The voices say "WhatsApp" and "vas-y" badly in French, so those sentences say little about the models
 
 Backup: the French Zipformer (text every 640 ms) with a small English model, both in sherpa-onnx.
 
