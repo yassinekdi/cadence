@@ -14,13 +14,27 @@ The emulator is used for daily development. The Pixel 6a is used three times: st
 
 Choose the speech recognition, before building on it.
 
-- Record the user's voice: about 20 French and 10 English commands, including hesitations and one or two sentences that are not commands. They stay out of git (D36)
-- Shortlist about 3 candidates that stream, run offline and have a usable license: one bilingual model, and two small ones side by side (Q3). Starting points: the streaming models of sherpa-onnx, Nemotron streaming, Vosk
-- Run them on the phone in a bare test app, playing the recordings at normal speed
+- Generate voices on the computer with a free text-to-speech tool: French and English commands, several voices (D58)
+- Run the three models below on the computer, playing the generated voices at normal speed (D59). Reject those with poor French or words that come out too late
+- Run the good ones on the phone in a bare test app, for real speed and memory
 - Measure for each: delay between the end of a word and its text, how often a word changes afterwards, command words and names understood correctly, language recognized correctly, memory
+- Then record the user's voice, for the best one or two models only: about 20 French and 10 English commands, including hesitations and one or two sentences that are not commands. All audio stays out of git (D36)
 - Compare the pause detection of the speech tool with Silero, a tiny model that only detects speech or silence. Add Silero only if it does better
 
-**Needs:** the user, for the recordings and to plug the phone in.
+| | [Nemotron 3.5 streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) | [GigaAM Multilingual v2](https://huggingface.co/ai-sage/GigaAM-Multilingual-v2) | [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) |
+|---|---|---|---|
+| Languages | One model, detects the language | One model, detects the language | Two models (`fr-de`, `en-ru-uk`) |
+| Delay setting to test | 80 and 160 ms | 160 and 320 ms | 320 ms or more |
+| Memory (estimates, not on a Pixel 6a) | 750 MB to 1 GB | About 650 MB | About 95 MB for both |
+| French words wrong (published) | 10.6% at 160 ms | 7.1% at 640 ms, unknown at 160 ms | 8.8% after a second pass, live unknown |
+| License | OpenMDW-1.1 | MIT | GPL-3.0: the app's source must be published if we distribute it. To decide only if it wins |
+| Android | sherpa-onnx | ONNX Runtime, connection to write | C library, connection to write |
+
+Backup: the French Zipformer (text every 640 ms) with a small English model, both in sherpa-onnx.
+
+Rejected: Kyutai 1B (500 ms delay built in), Whistle (20 to 24% of French words wrong), Kroko (text every 1.28 s), Vosk small (24% of French words wrong), Picovoice Cheetah (paid, needs internet), Moonshine (no French), Voxtral 4B (too big).
+
+**Needs:** the user, to plug the phone in, then for the recordings.
 
 **Done when:** Q3 is settled, and the speed and memory targets (D45) are confirmed or changed with the user.
 

@@ -61,6 +61,8 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D55 | 2026-12-26 | The rules are written using a separate practice set, starting with about 60 French sentences. The frozen test set is used only for scores at the end of each stage, without looking at its mistakes | Otherwise v0 learns the test answers, and its score says nothing about new sentences | Active |
 | D56 | 2026-12-26 | The v0 rules are written once, in Kotlin, with nothing Android-specific in them. The replay script calls that same code | The code we score is the code in the app, and it could be reused on iOS (Q11) | Active |
 | D57 | 2026-12-26 | Emulator for daily development. The Pixel 6a is used three times in step 2: the speech speed test, a small app with three commands ("ouvre [app]", "retour", "accueil") built before all the rules, and the full test of v0 | The replay cannot show how the rules cope with real speech, nor how fast it feels; better to know before writing them all | Active |
+| D58 | 2026-12-26 | Speech models are first compared on generated voices, made on our computer. The user's own recordings come afterwards, for the best one or two models | Nothing to record for models we reject, and the exact time of each word is known. Real recordings are still needed to judge accuracy | Active |
+| D59 | 2026-12-26 | Three speech models to test: Nemotron 3.5 streaming, GigaAM Multilingual v2 and TinyASR. They run on our computer first, and only the good ones go on the Pixel 6a | No model meets every need on paper. The first two are fast but heavy, the third is light but maybe too slow. Testing on the computer first avoids Android work for a rejected model | Active |
 
 ## Open
 
