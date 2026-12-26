@@ -92,7 +92,7 @@ internal class French(state: State) : Reader(state, VOCABULARY) {
         val heard = w.last().key
         val going = first in GO || first == "retour"
         val scrolling = first in setOf("fais", "fait", "faites") && before.getOrNull(1)?.startsWith("defil") == true || first == "defile"
-        val home = heard.removePrefix("d'").removePrefix("l'") in setOf("accueil", "acceuil")
+        val home = heard.removePrefix("d'").removePrefix("l'") in setOf("accueil", "acceuil", "accueille", "accueilles")
         val up = first in UP && before.drop(1).all { it in VAGUE }
         return when {
             home && w.size <= 6 && (going || before.all { it in ARTICLES || it in setOf("a", "ecran", "l'ecran", "page") }) -> act("go_home")

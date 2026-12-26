@@ -15,6 +15,7 @@ __pycache__/
 # Android builds and signing keys
 build/
 .gradle/
+.cxx/
 local.properties
 *.apk
 *.aar

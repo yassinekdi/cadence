@@ -69,10 +69,19 @@ The whole chain, as thin as possible: "ouvre [app]", "retour", "accueil", plus "
 
 - Kotlin app: accessibility service, bubble (D25), glow while listening, the plain permissions screen (D34)
 - The rules in their own Kotlin module, with nothing Android-specific in it (D56)
-- They receive all the words heard so far each time, so a word corrected by speech recognition is simply read again. If the action already ran, it is replaced (D20)
+- They receive all the words heard so far each time, so a word corrected by speech recognition is simply read again. If the action already ran, it is replaced (D20, D70)
+- The words are cleared after the silence (D73), and the first language that triggers an action keeps the sentence (D72)
 - Each action logs its times (word spoken, word recognized, decision, action), to measure the 300 ms target
 
 Built on the emulator, then tried by the user on the phone.
+
+**Built (2026-12-26),** in `app/phone/`, checked on the emulator with generated voices (`scripts/app.sh`):
+
+- The bubble, the glow and the microphone work above other apps with two permissions only: microphone and accessibility
+- Both languages at once (D72): on the 120 generated recordings and the 30 noisy ones of the user, the wrong language never triggered a command that was not said
+- Deciding and acting take a few ms. Nearly all the delay is speech recognition, to be measured on the Pixel 6a
+- TinyASR sometimes keeps words open for over 2 s after a silence. If they were misheard, the next command is added to them and lost ("Bill back. Go home."). They are now cleared after 2 s of silence in any case (D73)
+- Left: the user's test on the Pixel 6a, and the delays there
 
 **Done when:** the user has tried it, the delay is measured, and we know how to handle words that change.
 

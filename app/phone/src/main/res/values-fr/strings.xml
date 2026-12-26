@@ -1,0 +1,11 @@
+<resources>
+  <string name="service">Affiche la bulle du micro, et ouvre des applications ou revient en arrière quand vous le dites. Tout reste sur ce téléphone.</string>
+  <string name="microphone">Micro</string>
+  <string name="accessibility">Accessibilité : activez Cadence dans la liste</string>
+  <string name="allow">Autoriser</string>
+  <string name="allowed">Autorisé</string>
+  <string name="how">Touchez la bulle du micro, puis dites :</string>
+  <string name="commands">« Ouvre Maps »\n« Retour »\n« Accueil »\n« Stop »</string>
+  <string name="start">Écouter</string>
+  <string name="stop">Arrêter d\'écouter</string>
+</resources>

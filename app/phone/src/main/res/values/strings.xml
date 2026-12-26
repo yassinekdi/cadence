@@ -1,0 +1,13 @@
+<resources>
+  <color name="accent">#3D5AFE</color>
+  <string name="app_name">Cadence</string>
+  <string name="service">Shows the microphone bubble, and opens apps or goes back when you say so. Everything stays on this phone.</string>
+  <string name="microphone">Microphone</string>
+  <string name="accessibility">Accessibility: turn on Cadence in the list</string>
+  <string name="allow">Allow</string>
+  <string name="allowed">Allowed</string>
+  <string name="how">Tap the microphone bubble, then say:</string>
+  <string name="commands">“Open Maps”\n“Go back”\n“Go home”\n“Stop”</string>
+  <string name="start">Start listening</string>
+  <string name="stop">Stop listening</string>
+</resources>

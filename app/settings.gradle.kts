@@ -1,5 +1,8 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
 dependencyResolutionManagement {
-    repositories { mavenCentral() }
+    repositories { google(); mavenCentral() }
 }
 rootProject.name = "cadence"
-include("rules", "replay")
+include("rules", "replay", "phone")

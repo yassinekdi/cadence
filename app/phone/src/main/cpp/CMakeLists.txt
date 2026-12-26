@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(tiny C)
+add_library(tiny SHARED tiny.c)
+target_include_directories(tiny PRIVATE ${TINYASR}/include)
+target_link_libraries(tiny ${TINYASR}/target/${CMAKE_SYSTEM_PROCESSOR}-linux-android/release/libtinyasr.a m dl)
+target_link_options(tiny PRIVATE -Wl,-z,max-page-size=16384)

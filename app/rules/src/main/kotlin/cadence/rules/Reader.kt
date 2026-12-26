@@ -42,6 +42,7 @@ internal class Vocabulary(
     val durations: Durations,
 )
 
+private val ELIDED = Regex("^l['’]", RegexOption.IGNORE_CASE)
 private val RISKY = words("envoyer appeler payer acheter supprimer send call pay buy delete")
 
 /** The rules of docs/design/actions.md that are the same in every language.
@@ -91,6 +92,9 @@ internal abstract class Reader(protected val state: State, protected val v: Voca
 
     private fun read(start: Int, end: Int, last: String?, pause: Boolean): Found? {
         var from = start
+        // "retour [à l'accueil]", "go back [home]": back has already run, but these are not leftovers
+        if (start in 1..<end && last == "go_back")
+            command(said.subList(start, end), pause)?.takeIf { it.action == "go_home" }?.let { return Found(it, end) }
         if (from < end && (from > 0 || said[from].key in v.yes) && said[from].key !in v.verbs && said[from].key !in v.no) {
             // Leftovers of the previous command ("la lampe [de poche]") last until "et" or "non"
             while (from < end && said[from].key !in v.links && said[from].key !in v.no) from++
@@ -159,7 +163,7 @@ internal abstract class Reader(protected val state: State, protected val v: Voca
     /** [sure]: "ouvre" is always about an app, "va dans" is not ("va dans le jardin"). */
     protected fun open(rest: List<Word>, pause: Boolean, sure: Boolean): Answer? {
         val named = name(rest, v.appWords)
-        val heard = joined(raw(named))
+        val heard = joined(raw(named).replace(ELIDED, ""))   // "l'appareil photo"
         if (heard.isEmpty()) return null
         val names = state.apps.flatMap { app -> (app.also + app.name).map { app to joined(it) } }
         val exact = names.firstOrNull { it.second == heard }?.first
