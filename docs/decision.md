@@ -18,13 +18,13 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D12 | 2026-12-25 | v1 must beat both v0 and the untrained base model with its best prompt | Shows what fine-tuning really adds | Active |
 | D13 | 2026-12-25 | Replay script in step 1; RL simulator only in step 4 | Early actions must be measurable from the start, but RL may not be needed | Active |
 | D14 | 2026-12-25 | French rules, data and test set are added at the end of step 2, once the format is frozen | v1 must be trained and tested on both languages | Active |
-| D15 | 2026-12-25 | First set of actions: the list in [actions.md](actions.md) | Mixes instant, screen-dependent and confirmation-required commands, so it tests acting while the user talks | Active |
+| D15 | 2026-12-25 | First set of actions: the list in [actions.md](design/actions.md) | Mixes instant, screen-dependent and confirmation-required commands, so it tests acting while the user talks | Active |
 | D16 | 2026-12-26 | Wait/act rules are defined in English and French from step 1, and cover requests that are not possible (app not installed, contact not found...) | French must be considered from the design, and the system must not act on something that doesn't exist. French code and data still follow D14 | Active |
 | D17 | 2026-12-26 | Android emulator first; the Pixel 6a (D7) comes in once v0 works | Enough for the UI tree and development, with fake data instead of private content | Replaced by D35 |
 | D18 | 2026-12-26 | The model outputs actions, never free-text replies | It is a voice-to-action model, not a chatbot; also faster | Active |
 | D19 | 2026-12-26 | No live transcription: the user talks and sees the actions happen. A short, clear text appears only when needed (not possible, confirmation...) | The experience must feel very fast, with the actions as the main feedback | Active |
-| D20 | 2026-12-26 | Undo is an action, with a history of the chain; corrections while talking replace the last action. The model sees the last few actions. Details in [experience.md](experience.md) | Acting early means being wrong sometimes, so fixing it must feel natural | Active |
-| D21 | 2026-12-26 | Display for each situation as described in [experience.md](experience.md) | Clear and consistent without slowing the user down | Active |
+| D20 | 2026-12-26 | Undo is an action, with a history of the chain; corrections while talking replace the last action. The model sees the last few actions. Details in [experience.md](design/experience.md) | Acting early means being wrong sometimes, so fixing it must feel natural | Active |
+| D21 | 2026-12-26 | Display for each situation as described in [experience.md](design/experience.md) | Clear and consistent without slowing the user down | Active |
 | D22 | 2026-12-26 | One sentence can trigger two actions from the start; longer chains come later | Shows the value of acting while talking, while keeping data and test set manageable | Active |
 | D23 | 2026-12-26 | Messages: SMS only at first. The text can be in the same sentence, or asked for afterwards | Works the same on every phone, without driving another app | Active |
 | D24 | 2026-12-26 | The experience must be natural and easy even for elderly people | No hidden gesture, nothing to hold or remember | Active |
@@ -41,7 +41,9 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D35 | 2026-12-26 | Emulator for step 1 and daily development. The Pixel 6a is used once at the start of step 2 to check speech recognition speed, then again when v0 works | Nothing to plug in and easy to reset, without finding out too late that the speech model is too slow | Active |
 | D36 | 2026-12-26 | One git repo for code, docs, frozen test set and benchmark scores. Model files, large datasets and voice recordings stay out of git. Folders are created only when needed: `data/`, `eval/`, `results/`, `app/`, `training/`, `models/` | App, data format and evaluation change together; heavy and private files don't belong in git | Active |
 | D37 | 2026-12-26 | No emulator server for now; the emulator is set up with a script so it can be recreated elsewhere | Training v1 needs a GPU, not an emulator | Active |
-| D38 | 2026-12-26 | The wait/act rules in [actions.md](actions.md) are the starting point, to be improved with testing | Good enough to start; real use will show what to change | Active |
+| D38 | 2026-12-26 | The wait/act rules in [actions.md](design/actions.md) are the starting point, to be improved with testing | Good enough to start; real use will show what to change | Active |
+| D39 | 2026-12-26 | Answering a question uses two actions: `confirm` ("yes") and `cancel` ("no") | "Call?" and "Send?" need an answer the model can output | Active |
+| D40 | 2026-12-26 | The right screen opens as soon as the words name it: the timer screen at "timer", the messages app at "message", the conversation at "Marie" | The user sees the phone act while talking, and opening a screen is easy to undo | Active |
 
 ## Open
 

@@ -28,11 +28,13 @@ At each new word, the system gives one output:
 | Search | search for [text] | cherche [text] | PREPARE from the first word, ACT at the pause |
 | Volume up/down | volume up, turn down the volume | monte le son, baisse le volume | the direction and "volume"/"son" are both known |
 | Flashlight on/off | turn on the flashlight | allume la lampe, éteins la lampe torche | on/off and "flashlight"/"lampe" are both known |
-| Set timer | set a timer for [duration] | mets un minuteur de [duration] | a number and a unit are known, at the pause ("one hour" may become "one hour thirty") |
-| Send message (SMS, D23) | send a message to [contact] (saying [text]) | envoie un message à [contact] (pour dire [text]) | never directly: PREPARE, ask for the text if it is missing, then confirmation showing the text |
+| Set timer | set a timer for [duration] | mets un minuteur de [duration] | PREPARE at "timer"/"minuteur": the timer screen opens (D40). ACT when a number and a unit are known, at the pause ("one hour" may become "one hour thirty") |
+| Send message (SMS, D23) | send a message to [contact] (saying [text]) | envoie un message à [contact] (pour dire [text]) | never directly: PREPARE at "message", the messages app opens; at the contact, the conversation opens (D40). Ask for the text if it is missing, then confirmation showing the text |
 | Call | call [contact] | appelle [contact] | never directly: PREPARE, then confirmation |
 | Undo | undo, no (just after an action) | annule, non (just after an action) | "undo"/"annule": at the pause, because "everything"/"tout" may follow. "no"/"non": at the pause, because a correction may follow |
 | Stop | stop | stop | immediately |
+| Confirm | yes, go, call, send | oui, vas-y, appelle, envoie | immediately, only when a question is on screen (D39) |
+| Cancel | no | non | at the pause, only when a question is on screen (D39) |
 
 **Tap exception:** tapping a button that sends, calls, pays or deletes needs confirmation, like the action itself.
 
@@ -43,8 +45,9 @@ At each new word, the system gives one output:
 | "turn" | WAIT | volume or flashlight |
 | "monte" | WAIT | "monte le son" (volume) or "monte" alone (scroll up, at the pause) |
 | "open Google" | WAIT | Google, Google Maps, Google Photos |
-| "set a timer for twenty" | WAIT | "twenty-five", and no unit yet |
-| "mets un minuteur de vingt" | WAIT | "vingt-cinq", and no unit yet |
+| "set a timer for twenty" | PREPARE, timer screen open | "twenty-five", and no unit yet |
+| "mets un minuteur de vingt" | PREPARE, timer screen open | "vingt-cinq", and no unit yet |
+| "call" | WAIT | "call me later" is not a command: a verb alone never opens a screen |
 | "open Whats... no, Telegram" | WAIT, then ACT on Telegram | corrected before anything ran |
 | "open WhatsApp... no, Telegram" | ACT on WhatsApp, then ACT on Telegram, replacing it | corrected after it ran, see [experience.md](experience.md) |
 | "search for salt and pepper" | PREPARE until the pause | "and" is part of the text, not a second action |

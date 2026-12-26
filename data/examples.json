@@ -1,0 +1,83 @@
+[
+  {"id": "en-tap", "lang": "en", "tags": ["screen"], "screen": "settings", "history": [], "steps": [
+    {"t": 0.3, "word": "tap", "expect": {"out": "WAIT"}},
+    {"t": 0.8, "word": "battery", "expect": {"out": "ACT", "action": "tap", "element": 3}}
+  ]},
+
+  {"id": "en-open-google-maps", "lang": "en", "tags": ["trap"], "screen": "home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.7, "word": "google", "expect": {"out": "WAIT"}},
+    {"t": 1.1, "word": "maps", "expect": {"out": "ACT", "action": "open_app", "app": "Maps"}}
+  ]},
+
+  {"id": "fr-open-missing-app", "lang": "fr", "tags": ["impossible"], "screen": "home", "history": [], "steps": [
+    {"t": 0.3, "word": "ouvre", "expect": {"out": "WAIT"}},
+    {"t": 0.7, "word": "google", "expect": {"out": "WAIT"}},
+    {"t": 1.1, "word": "photos", "expect": {"out": "WAIT"}},
+    {"t": 1.6, "pause": 0.5, "expect": {"out": "CANNOT", "reason": "app_not_found", "name": "google photos"}}
+  ]},
+
+  {"id": "fr-timer", "lang": "fr", "tags": ["trap", "pause"], "screen": "home", "history": [], "steps": [
+    {"t": 0.2, "word": "mets", "expect": {"out": "WAIT"}},
+    {"t": 0.4, "word": "un", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "minuteur", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.0, "word": "de", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.3, "word": "vingt", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 1.6, "word": "cinq", "expect": {"out": "PREPARE", "action": "set_timer", "needs": "duration"}},
+    {"t": 2.0, "word": "minutes", "expect": {"out": "PREPARE", "action": "set_timer", "seconds": 1500, "needs": "end"}},
+    {"t": 2.5, "pause": 0.5, "expect": {"out": "ACT", "action": "set_timer", "seconds": 1500}}
+  ]},
+
+  {"id": "en-call", "lang": "en", "tags": ["confirmation"], "screen": "home", "history": [], "steps": [
+    {"t": 0.3, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 0.8, "word": "marie", "expect": {"out": "PREPARE", "action": "call", "contact": "Marie Dupont", "needs": "confirmation"}}
+  ]},
+
+  {"id": "fr-confirm-call", "lang": "fr", "tags": ["confirmation"], "screen": "dialer_marie", "history": [
+    {"action": "call", "contact": "Marie Dupont", "status": "waiting"}
+  ], "steps": [
+    {"t": 0.3, "word": "oui", "expect": {"out": "ACT", "action": "confirm"}}
+  ]},
+
+  {"id": "en-two-actions", "lang": "en", "tags": ["two_actions"], "screen": "home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.7, "word": "maps", "expect": {"out": "ACT", "action": "open_app", "app": "Maps"}},
+    {"t": 0.9, "word": "and", "expect": {"out": "WAIT"}},
+    {"t": 1.3, "word": "search", "expect": {"out": "WAIT"}},
+    {"t": 1.5, "word": "for", "expect": {"out": "PREPARE", "action": "search", "text": "", "needs": "text"}},
+    {"t": 2.0, "word": "coffee", "expect": {"out": "PREPARE", "action": "search", "text": "coffee", "needs": "end"}},
+    {"t": 2.5, "pause": 0.5, "expect": {"out": "ACT", "action": "search", "text": "coffee"}}
+  ]},
+
+  {"id": "en-correction", "lang": "en", "tags": ["correction"], "screen": "home", "history": [], "steps": [
+    {"t": 0.3, "word": "open", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "whatsapp", "expect": {"out": "ACT", "action": "open_app", "app": "WhatsApp"}},
+    {"t": 1.6, "word": "no", "expect": {"out": "WAIT"}},
+    {"t": 2.2, "word": "telegram", "expect": {"out": "ACT", "action": "open_app", "app": "Telegram", "replaces_last": true}}
+  ]},
+
+  {"id": "en-not-a-command", "lang": "en", "tags": ["not_a_command"], "screen": "home", "history": [], "steps": [
+    {"t": 0.2, "word": "i'm", "expect": {"out": "WAIT"}},
+    {"t": 0.5, "word": "going", "expect": {"out": "WAIT"}},
+    {"t": 0.8, "word": "home", "expect": {"out": "WAIT"}},
+    {"t": 1.2, "word": "call", "expect": {"out": "WAIT"}},
+    {"t": 1.4, "word": "me", "expect": {"out": "WAIT"}},
+    {"t": 1.8, "word": "later", "expect": {"out": "WAIT"}},
+    {"t": 2.3, "pause": 0.5, "expect": {"out": "WAIT"}}
+  ]},
+
+  {"id": "fr-message", "lang": "fr", "tags": ["confirmation", "pause"], "screen": "home", "history": [], "steps": [
+    {"t": 0.4, "word": "envoie", "expect": {"out": "WAIT"}},
+    {"t": 0.5, "word": "un", "expect": {"out": "WAIT"}},
+    {"t": 0.9, "word": "message", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.0, "word": "à", "expect": {"out": "PREPARE", "action": "send_message", "needs": "contact"}},
+    {"t": 1.4, "word": "marie", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "", "needs": "text"}},
+    {"t": 1.6, "word": "pour", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "", "needs": "text"}},
+    {"t": 1.8, "word": "dire", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "", "needs": "text"}},
+    {"t": 2.0, "word": "je", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "je", "needs": "end"}},
+    {"t": 2.2, "word": "suis", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "je suis", "needs": "end"}},
+    {"t": 2.4, "word": "en", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "je suis en", "needs": "end"}},
+    {"t": 2.8, "word": "retard", "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "je suis en retard", "needs": "end"}},
+    {"t": 3.3, "pause": 0.5, "expect": {"out": "PREPARE", "action": "send_message", "contact": "Marie Dupont", "text": "je suis en retard", "needs": "confirmation"}}
+  ]}
+]

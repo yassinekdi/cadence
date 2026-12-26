@@ -6,7 +6,7 @@
 
 This file is the high-level plan. Each step gets its own detailed plan when we reach it.
 
-Decisions and open questions are tracked in [decision.md](decision.md).
+Decisions and open questions are tracked in [decision.md](../decision.md).
 
 ## Steps
 
@@ -16,7 +16,7 @@ Detailed plan: [step1.md](step1.md).
 
 Define what we are building and how we will judge it.
 
-- For each action in [actions.md](actions.md), define in English and French when to wait, when to act, and what to do when the request is not possible
+- For each action in [actions.md](../design/actions.md), define in English and French when to wait, when to act, and what to do when the request is not possible
 - Inspect the UI tree of real apps on the Android emulator, with fake data, to find what it misses, and decide whether a light pixel fallback (OCR, small icon detector) is needed. No local vision-model benchmarks
 - Set a provisional RAM and latency budget; it is confirmed on the Pixel 6a in step 2
 - Define the data format, and how we collect or generate data: English first, plus about 20 French sentences to check that the format works in both languages

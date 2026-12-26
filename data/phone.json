@@ -1,0 +1,33 @@
+{
+  "apps": [
+    {"name": "Google"},
+    {"name": "Maps", "also": ["Google Maps"]},
+    {"name": "Chrome", "also": ["Google Chrome"]},
+    {"name": "Phone", "also": ["Téléphone"]},
+    {"name": "Messages"},
+    {"name": "Settings", "also": ["Paramètres", "Réglages"]},
+    {"name": "WhatsApp"},
+    {"name": "Telegram"}
+  ],
+  "contacts": [
+    {"name": "Marie Dupont", "phone": "0100000001"},
+    {"name": "Paul Martin", "phone": "0100000002"}
+  ],
+  "screens": {
+    "home": {"app": "Home", "elements": [
+      {"id": 1, "type": "button", "text": "Phone"},
+      {"id": 2, "type": "button", "text": "Messages"},
+      {"id": 3, "type": "button", "text": "Chrome"}
+    ]},
+    "settings": {"app": "Settings", "elements": [
+      {"id": 1, "type": "input", "text": "Search settings"},
+      {"id": 2, "type": "button", "text": "Network & internet"},
+      {"id": 3, "type": "button", "text": "Battery"},
+      {"id": 4, "type": "button", "text": "Display"}
+    ]},
+    "dialer_marie": {"app": "Phone", "elements": [
+      {"id": 1, "type": "input", "text": "0100000001"},
+      {"id": 2, "type": "button", "text": "Call"}
+    ]}
+  }
+}

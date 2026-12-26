@@ -50,7 +50,7 @@ On the emulator, with fake data (D35).
 - Requests that are not possible, corrections, two-action sentences, hesitations, speech that isn't a command
 - Word timings are simulated at first. A few real recordings are added for step 2, starting with the user's voice
 
-**Done when:** every rule in [actions.md](actions.md) has at least one example, and the set is frozen.
+**Done when:** every rule in [actions.md](../design/actions.md) has at least one example, and the set is frozen.
 
 ## 5. Replay script
 

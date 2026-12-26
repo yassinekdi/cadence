@@ -4,8 +4,9 @@ Voice-to-Action (VTA) on Android: control the phone by voice, on-device, while t
 
 ## Read first
 
-- `docs/plan.md`: main plan and steps
 - `docs/decision.md`: decisions made and open questions
+- `docs/plan/`: main plan (`plan.md`) and the detailed plan of each step
+- `docs/design/`: how the product works (`experience.md`, `actions.md`, `data-format.md`)
 
 ## Decisions
 
@@ -17,5 +18,5 @@ Voice-to-Action (VTA) on Android: control the phone by voice, on-device, while t
 
 ## Docs
 
-- All project documentation goes in `docs/`.
-- If a decision changes the plan, update `docs/plan.md` too.
+- All project documentation goes in `docs/`, in `plan/` (what we do, when) or `design/` (how it works). Extend an existing file before creating a new one.
+- If a decision changes the plan, update `docs/plan/plan.md` too.
