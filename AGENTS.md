@@ -1,6 +1,6 @@
 # Instructions for agents
 
-Voice-to-Action (VTA) on Android: control the phone by voice, on-device, while the user is still talking.
+Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-device, while the user is still talking.
 
 ## Read first
 

@@ -20,12 +20,13 @@ Define what one example contains.
 
 ## 2. Screen inspection
 
-On the emulator, with fake data (D35).
+On two different emulators, with fake data (D35, D41).
 
 - About 6 apps: phone, messages, settings, Maps, a browser, and one with few text labels
 - For each: what the UI tree shows, what it misses, its size and how long it takes to read
-- Decide whether OCR or an icon detector is needed (D10)
+- Decide whether OCR or an icon detector is needed (decided: D44)
 - Save the useful screens for the test set
+- Findings: [screen-inspection.md](../design/screen-inspection.md)
 
 **Needs:** virtualization turned on in the BIOS.
 

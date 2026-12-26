@@ -1,4 +1,4 @@
-# Voice-to-Action (VTA) on Android: main plan
+# Cadence, voice-to-action (VTA) on Android: main plan
 
 **Goal:** control an Android phone by voice, with actions running *while the user is still talking*, as fast as possible and fully on-device.
 
@@ -17,7 +17,7 @@ Detailed plan: [step1.md](step1.md).
 Define what we are building and how we will judge it.
 
 - For each action in [actions.md](../design/actions.md), define in English and French when to wait, when to act, and what to do when the request is not possible
-- Inspect the UI tree of real apps on the Android emulator, with fake data, to find what it misses, and decide whether a light pixel fallback (OCR, small icon detector) is needed. No local vision-model benchmarks
+- Inspect the UI tree of real apps on the Android emulator, with fake data, to find what it misses, and decide whether a light pixel fallback is needed (decided: OCR only, D44). No local vision-model benchmarks
 - Set a provisional RAM and latency budget; it is confirmed on the Pixel 6a in step 2
 - Define the data format, and how we collect or generate data: English first, plus about 20 French sentences to check that the format works in both languages
 - Define the metrics and a fixed test set
@@ -36,6 +36,7 @@ Speech recognition handles English and French. The work goes in this order:
 1. English rules, measured on the English test set
 2. Fix the data format if v0 shows problems, then freeze it
 3. French rules, data and test set, so that v1 is trained and tested on both languages
+4. OCR, used only when the words match nothing in the UI tree (D44)
 
 Before choosing the speech model, we run a short speed test on the Pixel 6a (D35). Development then uses the emulator. Once v0 works there, it moves to the Pixel 6a, where we measure real speed, memory and microphone quality.
 

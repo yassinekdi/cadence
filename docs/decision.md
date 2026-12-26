@@ -13,7 +13,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D7 | 2026-12-25 | Pixel 6a as the test phone | Available device | Active |
 | D8 | 2026-12-25 | Order: environment/data/metrics, then v0 rules, v1 supervised, v2 RL | Each version is measured against the previous one | Active |
 | D9 | 2026-12-25 | Speech recognition in English and French from v0; rules and data in English first, plus about 20 French sentences | Avoids doing the work twice before the format is stable, without freezing a format that breaks in French | Active |
-| D10 | 2026-12-25 | UI tree by default, with a light pixel fallback (OCR, small icon detector) only if we find gaps; no local vision model | A vision model plus streaming speech recognition is not realistic on the Pixel 6a (6 GB of RAM) | Active |
+| D10 | 2026-12-25 | UI tree by default, with a light pixel fallback (OCR, small icon detector) only if we find gaps; no local vision model | A vision model plus streaming speech recognition is not realistic on the Pixel 6a (6 GB of RAM) | Replaced by D44 |
 | D11 | 2026-12-25 | Target action model size: 270M to 0.6B parameters | Must fit in memory next to speech recognition on the Pixel 6a | Active |
 | D12 | 2026-12-25 | v1 must beat both v0 and the untrained base model with its best prompt | Shows what fine-tuning really adds | Active |
 | D13 | 2026-12-25 | Replay script in step 1; RL simulator only in step 4 | Early actions must be measurable from the start, but RL may not be needed | Active |
@@ -44,6 +44,10 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D38 | 2026-12-26 | The wait/act rules in [actions.md](design/actions.md) are the starting point, to be improved with testing | Good enough to start; real use will show what to change | Active |
 | D39 | 2026-12-26 | Answering a question uses two actions: `confirm` ("yes") and `cancel` ("no") | "Call?" and "Send?" need an answer the model can output | Active |
 | D40 | 2026-12-26 | The right screen opens as soon as the words name it: the timer screen at "timer", the messages app at "message", the conversation at "Marie" | The user sees the phone act while talking, and opening a screen is easy to undo | Active |
+| D41 | 2026-12-26 | Two different emulators: the Pixel 6a one, and a small screen with Android 14 and large text. Some screens of the second are kept only for testing, never for training | Avoids fitting everything to the Pixel 6a; large text also suits elderly users | Active |
+| D42 | 2026-12-26 | The product is called "Cadence" | Chosen by the user | Active |
+| D43 | 2026-12-26 | The git repo is hosted at https://github.com/yassinekdi/cadence | Chosen by the user; it is the one repo of D36 | Active |
+| D44 | 2026-12-26 | UI tree by default. A small text reader (OCR) is used only when the words match nothing in the tree, and is built after the basic v0 works. No icon detector, no local vision model | The [inspection](design/screen-inspection.md) showed that icon buttons have names, but some visible text is missing (Maps, YouTube). Normal commands stay fast | Active |
 
 ## Open
 
