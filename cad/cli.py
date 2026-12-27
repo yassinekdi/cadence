@@ -1,4 +1,5 @@
 """The cad command: what is shown in the terminal."""
+import json
 from datetime import datetime
 from statistics import median
 from typing import Annotated
@@ -10,7 +11,7 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 from rich.text import Text
-from . import lab, phone as pixel, store
+from . import label as labels, lab, phone as pixel, store
 
 MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
 screen = Console(highlight=False)
@@ -131,7 +132,8 @@ def home(context: typer.Context):
     t = table(("Command", "left"), ("What it does", "left"))
     for command, what in (("cad run v0 v0-normal-cpu", "Same recordings through several versions, side by side"),
                           ("cad history", "Results over time"),
-                          ("cad phone", "Real sessions: delays, missed commands, samples"), ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
+                          ("cad phone", "Real sessions: delays, missed commands, samples"), ("cad label", "Write down what was really said in the sessions"),
+                          ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
         t.add_row(command, what)
     screen.print(t)
     past = store.history()
@@ -240,7 +242,7 @@ def phone(device: Annotated[str | None, typer.Option("--device", help="Another d
         fail(problem)
     count = pixel.samples(found)
     where = Table.grid(padding=(0, 2))
-    where.add_row("On this computer", f"{count['usable']} usable, {count['set aside']} set aside for the test set" + (f", {count['not sorted']} not sorted yet" if count["not sorted"] else ""))
+    where.add_row("On this computer", f"{count['usable']} usable, {count['set aside']} set aside for the test set")
     if state:
         when = "" if state["now"] else f" [{SOFT}](seen {datetime.fromisoformat(state['at']):%d %b %H:%M}, not plugged in now)[/]"
         where.add_row("Still on the phone", f"{state['waiting']}{when}")
@@ -270,28 +272,117 @@ def phone(device: Annotated[str | None, typer.Option("--device", help="Another d
     row("Total, from the end of the word", [x["total"] for x in good])
     screen.print(t)
 
-    usable = [s for s in found if s["state"] == "usable"]
-    tries = sum(s["tries"] for s in usable)
-    t = table(("Target (D45)", "left"), ("Now", "right"), ("Target", "right"))
+    t = table(("Target (D45)", "left"), ("Now", "right"), ("", "right"), ("Target", "right"))
     def goal(label, part, total, target, sure=True):
         if total:
-            t.add_row(label, f"[{SOFT if not sure else GOOD if part / total >= target else BAD}]{part / total:.0%}[/]", f"{target:.0%}")
+            t.add_row(label, f"[{SOFT if not sure else GOOD if part / total >= target else BAD}]{part / total:.0%}[/]", f"[{SOFT}]{part} of {total}[/]", f"{target:.0%}")
     goal(f"Actions within {pixel.TARGET_MS} ms of the word", sum(x["total"] <= pixel.TARGET_MS for x in good), len(good), 0.9)
-    goal("Commands that ran, when it happened (estimate)", tries - sum(s["missed"] for s in usable), tries, 0.85)
-    goal("Commands that ran, today's rules (estimate)", tries - sum(s["missed_today"] for s in usable), tries, 0.85, sure=False)
+    for title, state_ in (("Training", "usable"), ("Test set", "set aside")):
+        written = [s for s in found if s["state"] == state_ and s["then"]]
+        for when, key in (("when it happened", "then"), ("today's rules", "today")):
+            add = lambda what: sum(s[key][what] for s in written)
+            if written:
+                t.add_section()
+                sure = key == "then" or state_ == "set aside"
+                goal(f"{title}, {when}: commands that ran", add("right"), add("commands"), 0.85, sure)
+                goal(f"{title}, {when}: actions that were right", add("right"), add("ran"), 0.95, sure)
     screen.print(t)
 
     t = table(("Session", "left"), ("Length", "right"), ("Ran", "right"), ("Missed", "right"), ("Behind", "right"), ("At worst", "right"), ("Sample", "left"))
     for s in found:
-        t.add_row(f"{s['date']:%d %b %H:%M:%S}", "-" if s["seconds"] is None else f"{s['seconds']:.0f} s", str(sum(s["ran"])),
-                  share(s["missed"], s["tries"]) if s["state"] == "usable" else f"[{SOFT}]hidden[/]", share(s["late"], s["texts"]), "-" if s["behind"] is None else f"{s['behind'] / 1000:.1f} s",
+        if s["then"]:
+            lost = share(s["then"]["commands"] - s["then"]["right"], s["then"]["commands"])
+        else:
+            lost = f"[{SOFT}]about {share(s['missed'], s['tries'])}[/]" if s["state"] == "usable" else f"[{SOFT}]hidden[/]"
+        t.add_row(f"{s['date']:%d %b %H:%M:%S}", "-" if s["seconds"] is None else f"{s['seconds']:.0f} s", str(sum(s["ran"])), lost,
+                  share(s["late"], s["texts"]), "-" if s["behind"] is None else f"{s['behind'] / 1000:.1f} s",
                   s["state"] if s["state"] == "usable" else f"[{SOFT}]{s['state']}[/]")
     screen.print(t)
-    notes = ["Missed   a command was started and nothing ran. What was really said is not",
-             "         written down, so talk that sounds like a command counts too",
-             "Today    too good to be true: the rules were fixed on some of these sessions",
+    notes = ["Missed   commands said that did not run the right action. Scrolling did not",
+             "         exist yet in the first sessions",
+             "Today    too good to be true for training: the rules were fixed on some of it",
              f"Behind   how often the phone was more than {pixel.TARGET_MS} ms late on the sound",
              "At worst the most it was late"]
+    if any(not s["then"] for s in found):
+        notes.append(f"{sum(not s['then'] for s in found)} sessions are not written down yet: cad label")
     if bad:
         notes.append(f"{bad} actions left out of the delays: the time of their word is wrong")
     screen.print(Text("\n".join(notes), style=SOFT))
+
+
+KINDS = {"1": ("open an app", "open_app"), "2": ("go back", "go_back"), "3": ("home screen", "go_home"), "4": ("scroll down", "scroll_down"),
+         "5": ("scroll up", "scroll_up"), "6": ("stop", "stop"), "7": ("something the app cannot do yet", "other")}
+
+
+def sentence(expect):
+    label = next((l for l, a in KINDS.values() if a == expect["action"]), expect["action"])
+    return f"open {expect['name']}" if expect["action"] == "open_app" else label
+
+
+def expected(session, said):
+    """The action for a typed command: the rules propose, the user decides."""
+    guess, apps = labels.action(session, said)
+    if guess.get("action"):
+        screen.print(f"  → [{GOOD}]{sentence(guess)}[/]")
+        if typer.confirm("  Right?", default=True):
+            return guess
+    screen.print("  " + "  ".join(f"[{MAIN}]{k}[/] {l}" for k, (l, _) in KINDS.items()))
+    while (kind := typer.prompt("  What should happen")) not in KINDS:
+        pass
+    if KINDS[kind][1] != "open_app":
+        return {"action": KINDS[kind][1]}
+    plain = {a.replace("\xa0", " ").lower(): a for a in apps}
+    while True:
+        name = typer.prompt("  Which app").strip()
+        near = [a for p, a in plain.items() if name.lower() in p]
+        if name.lower() in plain or len(near) == 1:
+            return {"action": "open_app", "name": plain.get(name.lower()) or near[0]}
+        screen.print(f"  Not found on the phone. Close: {', '.join(near) or 'none'}. Typed name kept if you confirm")
+        if typer.confirm(f"  Keep {name}?", default=False):
+            return {"action": "open_app", "name": name}
+
+
+@app.command()
+def label(session: Annotated[str | None, typer.Argument(help="A session, by its number. Without it: every session not written down yet")] = None):
+    """Listen to the saved sessions and write down what was really said. Test set: the texts stay between you and this command."""
+    try:
+        aside = pixel.set_aside()
+        written = pixel.labels(aside)
+        names = [session] if session else [p.stem for p in sorted(pixel.COLLECTED.glob("*.jsonl")) if p.stem.isdigit() and p.stem not in written]
+        if session and not (pixel.COLLECTED / f"{session}.jsonl").exists():
+            raise store.Problem(f"No session {session} in {pixel.COLLECTED}")
+        if not names:
+            screen.print(f"[{GOOD}]Every session is written down[/]")
+            return
+        store.build_rules()
+        for number, name in enumerate(names, 1):
+            with screen.status(f"Session {number} of {len(names)}: the speech models listen", spinner_style="cyan"):
+                texts = labels.heard(name)
+            path = pixel.labels_file(name, aside)
+            all_ = json.loads(path.read_text()) if path.exists() else {}
+            if session and name in all_ and all_[name].get("done", True) and not typer.confirm("Already written down. Start again?", default=False):
+                return
+            entry = all_.get(name) if name in all_ and not all_[name].get("done", True) else {"commands": [], "next": 0, "done": False}
+            pieces = labels.parts(texts, labels.seconds(name))
+            for i, (start, end) in list(enumerate(pieces))[entry["next"]:]:
+                show_ = Table.grid(padding=(0, 2))
+                for model, text in labels.within(texts, start, end).items():
+                    if text:
+                        show_.add_row(f"[{SOFT}]{model}[/]", Text(text))
+                screen.print(Panel(show_, title=f"Session {number}/{len(names)}, part {i + 1}/{len(pieces)}", border_style="cyan", box=box.ROUNDED, expand=False))
+                labels.play(name, start, end)
+                while (said_ := typer.prompt("Commands said, separated by ; (Enter: none, r: play again, q: stop here)", default="", show_default=False).strip()) == "r":
+                    labels.play(name, start, end)
+                if said_ == "q":
+                    screen.print(f"[{SOFT}]Saved. cad label continues from here[/]")
+                    return
+                entry["commands"] += [{"at": round(start, 1), "said": c.strip(), "expect": expected(name, c.strip()), "checked": True} for c in said_.split(";") if c.strip()]
+                entry["next"] = i + 1
+                all_[name] = entry
+                store.save(path, all_)
+            entry["done"] = True
+            all_[name] = entry
+            store.save(path, all_)
+        screen.print(f"[{GOOD}]Done.[/] cad phone shows the new scores")
+    except store.Problem as problem:
+        fail(problem)

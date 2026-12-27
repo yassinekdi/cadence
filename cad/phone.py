@@ -1,6 +1,6 @@
 """The real sessions saved by the app (D74): delays, missed commands, and where the samples are.
 Nothing said is read from the sessions set aside for the test set (D75): only their times and the number of actions."""
-import json, re, subprocess
+import hashlib, json, re, subprocess
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -8,6 +8,7 @@ from . import store
 
 COLLECTED = store.HOME / "collected"
 SEEN = store.LAB / "phone.json"    # what the phone looked like the last time it was plugged in
+LAST_USED = "1798326146840"          # the 13th session
 TARGET_MS = 300                      # D45
 ADB = Path.home() / "android-sdk/platform-tools/adb"
 FILES = "/sdcard/Android/data/cadence.phone/files/collected"
@@ -21,11 +22,39 @@ def set_aside():
 
 
 def state(name, aside):
-    """Sessions copied after the last sorting are not in a set yet: they could belong to the test set."""
-    return "set aside" if name in aside else "not sorted" if aside and name > max(aside) else "usable"
+    """The draw of the test set (D92): from the name, so that nobody picks. The first sessions were used to fix the app."""
+    drawn = name > LAST_USED and int(hashlib.sha256(name.encode()).hexdigest(), 16) % 10 < 3
+    return "set aside" if drawn or name in aside else "usable"
 
 
-def read(path, aside):
+def labels_file(name, aside):
+    """What was really said. The test set has its own file, that only cad reads: nobody who writes the rules opens it."""
+    return COLLECTED / ("labels-test.json" if state(name, aside) == "set aside" else "labels.json")
+
+
+def labels(aside):
+    """{session: commands}, for the sessions that are written down."""
+    found = {}
+    for path in {COLLECTED / "labels.json", COLLECTED / "labels-test.json"}:
+        if path.exists():
+            found.update({n: x["commands"] for n, x in json.loads(path.read_text()).items() if x.get("done", True)})
+    return found
+
+
+def compare(commands, did):
+    """How many commands the app knows, how many ran in the right order, and how many actions ran. Commands may have been corrected
+    while talking, so the order counts and not the time."""
+    key = lambda a: (a["action"], (a.get("name") or "").replace("\xa0", " "))
+    known = store.version("v0")["rules"]["actions"]
+    want, got = [key(c["expect"]) for c in commands if c["expect"].get("action") in known], [key(a) for a in did]
+    best = [[0] * (len(got) + 1) for _ in range(len(want) + 1)]
+    for i, w in enumerate(want):
+        for j, g in enumerate(got):
+            best[i + 1][j + 1] = best[i][j] + 1 if w == g else max(best[i][j + 1], best[i + 1][j])
+    return {"commands": len(want), "right": best[-1][-1], "ran": len(got)}
+
+
+def read(path, aside, commands=None):
     """The numbers of one session. Its texts are never kept."""
     events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     ran, sentences = 0, []
@@ -36,10 +65,11 @@ def read(path, aside):
             sentences.append(ran)
             ran = 0
     late = [e["late_ms"] for e in events if "late_ms" in e]
+    did = [{"action": e["answer"], "name": e.get("name")} for e in events if e["type"] == "step" and e["answer"] != "app_not_found"]
     wav = path.with_suffix(".wav")
     return {"name": path.stem, "date": datetime.fromtimestamp(int(path.stem) / 1000), "state": state(path.stem, aside),
             "seconds": max(0, wav.stat().st_size - 44) / 32000 if wav.exists() else None,
-            "ran": sentences + [ran], "behind": max(late, default=None), "late": sum(x > TARGET_MS for x in late), "texts": len(late),
+            "ran": sentences + [ran], "then": None if commands is None else compare(commands, did), "today": None, "behind": max(late, default=None), "late": sum(x > TARGET_MS for x in late), "texts": len(late),
             "steps": [{"paused": e["at_pause"], "speech": e["word_to_text_ms"], "waited": e.get("waited_ms"), "rules": e["text_to_decision_ms"],
                        "action": e["decision_to_action_ms"], "total": e["total_ms"]} for e in events if e["type"] == "step" and e["answer"] != "app_not_found"]}
 
@@ -53,16 +83,20 @@ def sessions():
     if not COLLECTED.exists():
         return []
     aside = set_aside()
-    all_ = [read(p, aside) for p in sorted(COLLECTED.glob("*.jsonl")) if p.stem.isdigit()]
-    usable = [s for s in all_ if s["state"] == "usable"]
-    if usable:
+    written = labels(aside)
+    all_ = [read(p, aside, written.get(p.stem)) for p in sorted(COLLECTED.glob("*.jsonl")) if p.stem.isdigit()]
+    replayed = [s for s in all_ if s["state"] == "usable" or s["name"] in written]
+    if replayed:
         store.build_rules()
-        done = subprocess.run(["java", "-cp", store.RULES, "cadence.replay.TriesKt", *(str(COLLECTED / f"{s['name']}.jsonl") for s in usable)],
+        done = subprocess.run(["java", "-cp", store.RULES, "cadence.replay.TriesKt", *(str(COLLECTED / f"{s['name']}.jsonl") for s in replayed)],
                               capture_output=True, text=True, encoding="utf-8")
         if done.returncode:
             raise store.Problem(f"The Kotlin rules stopped:\n{done.stderr[-1500:]}")
-        for s, line in zip(usable, done.stdout.splitlines(), strict=True):
-            found = json.loads(line)["sentences"]
+        for s, line in zip(replayed, done.stdout.splitlines(), strict=True):
+            answer = json.loads(line)
+            found = answer["sentences"]
+            if s["name"] in written:
+                s["today"] = compare(written[s["name"]], answer["did"])
             tries = [x["tries"] for x in found]
             s["tries"], s["missed"], s["missed_today"] = sum(tries), missed(tries, s["ran"]), missed(tries, [x["runs"] for x in found])
     return all_

@@ -49,6 +49,14 @@ def build_rules():
         raise Problem(f"The Kotlin rules did not build:\n{built.stderr[-1500:]}")
 
 
+def save(path, value):
+    """Never leaves half a file if it is interrupted."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_suffix(".part")
+    part.write_text(json.dumps(value, ensure_ascii=False))
+    part.replace(path)
+
+
 def digest(*paths):
     """Short fingerprint of files, to see later whether two results used the same ones."""
     total = hashlib.sha256()

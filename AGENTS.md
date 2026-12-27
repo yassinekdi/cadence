@@ -36,8 +36,8 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 
 Do this in the same turn, for every new session (D91):
 
-1. Draw which set it goes to, test or training (D75). The way to draw is not decided yet (Q17): ask before the first time
-2. Listen to it again with the models on the computer, and write what was really said and the expected actions, in the format of `docs/design/data-format.md`
-3. Show the user every doubtful sentence and let them decide. Never guess
-4. Never use a sentence of the test set to fix the rules or a model (D55, D75)
+1. `cad phone` shows which set it was drawn for (D92): "set aside" is the test set, "usable" is training
+2. **Test set:** ask the user to run `cad label` (D93). Never read these sessions, `labels-test.json`, or what the models wrote for them in `~/cadence-models/lab/sessions/`. Only look at the scores of `cad phone`
+3. **Training:** compare what the models write (`cad/listen.py`), and add what was really said and the expected actions to `~/cadence-models/collected/labels.json`, in the format already there. The user can also do it with `cad label <session>`
+4. **Training:** show the user every doubtful sentence and let them decide. Never guess. Also let them check a few where the models agree: they can all be wrong
 5. Texts and sound stay in `~/cadence-models/`, never in git, until Q12 is settled

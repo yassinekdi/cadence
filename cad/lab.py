@@ -155,14 +155,6 @@ def gaps(first, other, key):
     return [[b[k] - a[k] for k in a.keys() & b.keys() if k[1] == run] for run in sorted({h["run"] for h in first})]
 
 
-def save(path, value):
-    """Never leaves half a file if it is interrupted."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_suffix(".part")
-    part.write_text(json.dumps(value, ensure_ascii=False))
-    part.replace(path)
-
-
 def run(versions, set_name, runs, progress=lambda done, total: None):
     """{version name: heard}, and the lines for the history."""
     clips = store.recordings(set_name)
@@ -182,10 +174,10 @@ def run(versions, set_name, runs, progress=lambda done, total: None):
                 new.setdefault(jobs[job], []).extend(job.result()[1])
                 progress(done, total)
     for (name, r), out in new.items():
-        save(folders[name] / f"{r}.json", out)
+        store.save(folders[name] / f"{r}.json", out)
     for v in alone:
         with ProcessPoolExecutor(1) as pool:   # its own process, to free the model after
-            save(folders[v["name"]] / "computing.json", pool.submit(computing, v, clips).result())
+            store.save(folders[v["name"]] / "computing.json", pool.submit(computing, v, clips).result())
         done += 1
         progress(done, total)
     for name, folder in folders.items():

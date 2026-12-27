@@ -1,7 +1,8 @@
 """uv run python -m unittest cad.test_lab"""
 import json, tempfile, unittest
 from pathlib import Path
-from .phone import delays, missed, read, state
+from .label import parts, within
+from .phone import compare, delays, missed, read, state
 from .lab import found, gaps, judge, score, words
 
 VERSION = {"speech": {"languages": ["fr", "en"]}, "rules": {"actions": ["open_app", "go_back"]}}
@@ -56,8 +57,21 @@ class Phone(unittest.TestCase):
     def test_missed_is_counted_sentence_by_sentence(self):
         self.assertEqual(missed([2, 0, 1], [1, 1, 1]), 1)   # an extra action elsewhere does not hide it
 
-    def test_new_sessions_are_not_sorted(self):
-        self.assertEqual([state(n, {"1798325680632"}) for n in ("1798325680631", "1798325680632", "1798325680633")], ["usable", "set aside", "not sorted"])
+    def test_compare(self):
+        said = [{"expect": e} for e in ({"action": "open_app", "name": "Yahoo\xa0Mail"}, {"action": "search", "text": "x"}, {"action": "go_back"}, {"action": "go_back"})]
+        did = [{"action": "go_back", "name": None}, {"action": "open_app", "name": "Yahoo Mail"}, {"action": "go_back", "name": None}]
+        self.assertEqual(compare(said, did), {"commands": 3, "right": 2, "ran": 3})   # search is not known by the app
+
+    def test_parts_keep_every_word(self):
+        texts = {"a": [[1, 1.4, " one"], [1.5, 2, " two"], [5, 5.5, " three"]], "b": [[1.2, 2.1, " uno"]]}
+        cut = parts(texts, 6)
+        self.assertEqual(cut, [(0.5, 2.6), (4.5, 6)])
+        self.assertEqual([within(texts, *c)["a"] for c in cut], ["one two", "three"])
+
+    def test_draw(self):
+        names = ["1798325910310", "1798326852171", "1798327079483", "1798328049072", "1798366767906"]   # the first is one of the 13
+        self.assertEqual([state(n, set()) for n in names], ["usable", "set aside", "usable", "set aside", "set aside"])
+        self.assertEqual(state("1798327079483", {"1798327079483"}), "set aside")
 
     def test_read_keeps_no_text(self):
         step = {"type": "step", "at_pause": True, "word_to_text_ms": 600, "text_to_decision_ms": 2, "decision_to_action_ms": 3, "total_ms": 605}
@@ -67,9 +81,10 @@ class Phone(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "1798325680631.jsonl"
             path.write_text("\n".join(map(json.dumps, lines)))
-            s = read(path, {path.stem})
+            s = read(path, {path.stem}, [{"said": "SECRET", "expect": {"action": "open_app", "name": "SECRET"}}])
         self.assertNotIn("SECRET", str(s))
         self.assertEqual((s["ran"], s["behind"], s["state"]), ([1, 1], 90, "set aside"))
+        self.assertEqual(s["then"], {"commands": 1, "right": 1, "ran": 2})
         self.assertEqual((s["late"], s["texts"]), (0, 1))
         good, bad = delays([s])
         self.assertEqual((len(good), bad), (1, 1))

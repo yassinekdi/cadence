@@ -103,9 +103,24 @@ Built on the emulator, then tried by the user on the phone.
 - The pause detection moved from the app to `app/rules/`, so that the Lab and the app use the same code
 - Each recording is played 4 times, starting a little later each time. Times are those of the recording, without computing time
 - The user checked the expected actions of the 30 recordings (D88)
-- First `cad phone`, 17 usable sessions: about 23 of 42 started commands were missed when it happened, 6 with today's rules on the same texts. That second number is too good: the rules were fixed on some of these sessions. On all 20 sessions, half of the actions came within about 0.6 s of the end of the word, 9 in 10 within 3.6 s
+- First `cad phone`, 17 training sessions, with what was really said written down (55 commands, 53 that the app knows). When it happened, 36% of the commands ran. With today's rules on the same texts, 66%, for a target of 85%, and 97% of the actions were right. Even that is too good: the rules were fixed on some of these sessions. An estimate without knowing what was said gave 86%: do not trust it
+- On all 20 sessions, 19% of the actions came within 300 ms of the word, for a target of 90%
+- The 3 test sessions are still to be written down by the user, with `cad label` (D93)
 - The app now also saves how long it waited for a silence (`waited_ms`), to separate it from speech. Not on the Pixel yet
 - First result, low CPU mode (D81), 30 noisy recordings on the computer: without it, the right action comes about 200 ms earlier, with as many right commands (10 of 11), but computing goes from 13% to 21% of the time. To be confirmed on the Pixel, where the normal mode fell behind during long talk
+
+**One language and noise cleaning (2026-12-27),** on the computer, 29 noisy recordings played 3 times, throwaway scripts using the scoring of the Lab. To be added to `cad` if we keep one:
+
+| | Words right, of 134 | Extra words written | Commands right, of 11 | Action, compared with today | Added computing |
+|---|---|---|---|---|---|
+| Today: both languages, low CPU mode | 106 to 110 | 66 | 10 | | |
+| One language, normal mode | 104 to 108 | 64 | 10 | 183 ms earlier | none: 10% of the time instead of 12% |
+| + GTCRN (noise) | 88 to 101 | 62 | 9 | 185 ms earlier | 5% |
+| + DPDFNet2 (noise) | 94 to 101 | 44 | 8 | 70 ms earlier | 15% |
+| + VoxLock (keeps one voice, needs 3 s of it) | 110 to 112 | 25 | 9 or 10 | 157 ms earlier | 62% with pieces of 160 ms, 249% with 20 ms |
+
+- Extra words: other people's words and misheard ones. Each version was given only the recordings of its language
+- Removing noise makes TinyASR worse. Keeping only the user's voice helps, but VoxLock is far too heavy for the Pixel
 
 - Left: the Lab (D84), then the delays, the choice of the speech model on the user's voice, and the targets (D45)
 - Then: sort the saved sentences (Q12) and split them between test and training (D75)
