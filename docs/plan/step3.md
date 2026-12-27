@@ -1,13 +1,40 @@
 # Step 3 plan: v1, speech part
 
-Status: written on 2026-12-27 (D99), waiting for the user's approval. Nothing is approved yet, the free check (stage 1) included: no download, training or paid run starts before the user says yes to it.
+Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 to D107). The free check (stage 1) is done and passed. Nothing else is started: no download, training or paid run starts before the user says yes to it.
 
 **Goal:** a French TinyASR that hears commands and app names better, without getting worse on ordinary French or slower on the Pixel 6a.
 
-## 1. Free check on this computer, before any rental
+## Where things are (D104)
 
-- Export the published French checkpoint back to INT4 without training it, and compare it with the current model with `cad run`. The scores must be the same. If not, we fix the export before paying for anything
-- Known risk: the French file is in format TZF5, while the published exporter writes TZF3 for this type of model. The app reads both, and the difference should only affect German. To be checked
+| Where | What |
+|---|---|
+| The user's computer | The user's recordings (never copied elsewhere), the small test sets, `cad`, the models for the phone, the list of clips used, the best checkpoints |
+| Data server | Data only: downloads, sorting, prepared data, statistics. No training, no checkpoints |
+| Rented GPU | Qwen voices, training, checkpoints, and a temporary copy of the prepared data. Deleted after each run |
+
+- **Data server:** `maystro`, the user's own (D108): 4 cores, 89 GB free, 3.6 GB of memory available, no swap. No paid storage volume
+- Everything we add stays in one new folder, `/root/cadence`, so that it can be removed in one go. Nothing outside it is deleted or changed, and no general Docker cleanup is run. Only files we downloaded there ourselves are deleted
+- The processing runs in a container with the 4 cores and 3 GB of memory, and stops if less than 20 GB of disk are free. The user allows up to 7 GB, but Maystro uses 4 of the 7.6 GB: more would mean pausing it, which is not needed so far
+- **It runs without us (D115):** `docker run -d --restart on-failure:5`, low priority, log and progress written in `/root/cadence`. It restarts alone after an error, not after a reboot of the server or a normal end: then one command starts it again where it stopped. Tested during the first hour of data by closing the SSH connection, then by stopping our container
+- **Second server (D116):** may share the 100 h, not the 1 h sample. One takes the odd files, the other the even ones (`--part 1/2`, `--part 2/2`). `cad data` merges both lists
+- The data is processed in small parts (files of YODAS v3 are about 8.5 GB): keep the good clips in FLAC, delete the original, go on. About 10 GB for the trial and 40 GB for the full run (estimate)
+- The data server sends the data to the GPU, which never gets a key to the server. The best checkpoints are copied to the user's computer and checked before the GPU machine is deleted
+
+## 1. Free check, before any rental
+
+**Done on 2026-12-27, passed.** In a temporary folder of the user's computer (`/tmp/cadence-export`, 1.5 GB, deleted after), with PyTorch without GPU. This did not choose between two formats: training is always in FP32, with a short training in INT4 at the end.
+
+- **Content:** the published French checkpoint, exported to INT4 without training, gives the same settings, tokens and 794 tensors as the app's file. One tensor differs by 0.00003%
+- **Listening:** the 80 plays of the noisy and quiet French recordings are identical, word by word. On the 17 training sessions, some texts differ, but the app's file differs from itself as much: 9 or 10 sessions of 17 are fully identical between two plays, against 11 for the export. Commands right in two plays: 79% and 81%, for both
+- **TinyASR reads the real clock** (`session.rs`), so long sessions vary with the load of the computer. `cad` keeps what was heard as if it were always the same (`cache()` in `cad/lab.py`): differences of 1 or 2 commands on sessions prove nothing
+- **To fix in the published scripts, before training:**
+  - `export_tzf.py` uses `os` without importing it: the exporter does not start
+  - `export_tzf2.py` wants the model settings inside the checkpoint: take them from `config.json`
+  - The tokenizer folder `tok_fr_from_frde` must be called `fr`
+  - `V5_LANGS=fr,de`, and `V5_OWN_PIECES=fr,de` as `run.py` does. French sentences are then split into French pieces only. Without it, the splitting crashes
+  - The exporter writes TZF3 instead of TZF5 (`first_block_all` = 0). French is the same; two lines are enough to write TZF5
+- **Not checked:** the training itself, and the INT4 training (`run.py --qat`, then `support/export_tzf2.py`; `qat_and_export.sh` is for Zapformer)
+- The corrected scripts are in `~/cadence-models/training/export-check/`
 
 ## 2. Recordings: what does what
 
@@ -16,7 +43,7 @@ Status: written on 2026-12-27 (D99), waiting for the user's approval. Nothing is
 | The user's 17 sessions, 20 French sentences noisy and quiet | Measure only: compare versions and choose between them |
 | About 30 new sentences from the user, before the full run | Measure only |
 | Sessions set aside (4 now) | One final check, scores only. The user labels them with `cad label` (D93) |
-| **Speech-MASSIVE** French, validation part: real people giving commands, 2,033 clips, 2.2 h | Measure only. Its licence is non-commercial (CC BY-NC-SA): never in training, never in git |
+| **Speech-MASSIVE** French, validation part: real people giving commands, 2,033 clips, 2.2 h | Measure only. Its licence is non-commercial (CC BY-NC-SA): never in training, never in git. Split in two: one half to choose checkpoints, the other for the final score |
 | **FLEURS** French (CC BY 4.0) | Checks that ordinary French does not get worse |
 | About 100 clips of real voices saying app names, from YODAS videos kept out of training | Measure only. The user decides on the doubtful ones |
 | The 120 generated recordings | Not used to judge: training has the same kind of voices |
@@ -29,30 +56,56 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 
 | Source | What it brings | Trial | Full run |
 |---|---|---|---|
-| [YODAS v3](https://huggingface.co/datasets/espnet/yodas3.1): YouTube audio under Creative Commons, with transcripts. French: 233 files, 1,984 GB, roughly 36,000 h (estimate) | Ordinary French, real voices, real noise | 100 h | 500 h |
+| [YODAS-Granary](https://huggingface.co/datasets/espnet/yodas-granary) French (CC BY 3.0, D110): YouTube audio, already cleaned, texts by Whisper. About 4,300 h and 490 GB in the 815 files we use (`ast`), so 0.11 GB per hour (measured on 2 files, the total is an estimate) | Ordinary French, real voices, real noise | 100 h | 500 h |
+| [YODAS v3](https://huggingface.co/datasets/espnet/yodas3.1): 233 French files of about 8.5 GB, texts about 95% automatic | Real voices saying app names | A few files | To decide after the trial |
 | Common Voice French (CC0) | Short sentences, many speakers | 30 h | 100 h |
 | Generated voices | Commands and app names | 15 h | 60 h |
 
 - **Real voices with app names:** search the YODAS transcripts for "WhatsApp", "Reddit", "ouvre", "envoie un message", and download the files with the most hits
-- **Correct texts:** about 95% of YODAS transcripts are automatic. Keep a clip only when GigaAM (MIT, already here, free) hears the same words. Use GigaAM's text, which has the punctuation that the rules need (D77, D82)
+- **Correct texts (D109):** the texts of both sources were written by machines, and TinyASR would learn their mistakes. Cohere Transcribe 2.0 listens to each clip: same words as the transcript, we keep it. If not, GigaAM listens too and decides, word by word if needed (D118). Otherwise we drop the clip. The kept text needs punctuation for the rules (D77, D82). Neither model is trained or goes in the app
 - **Command sentences:** every action of [actions.md](../design/actions.md), including those not in the app yet (timer, messages), plus the *train* texts of MASSIVE (CC BY 4.0), never those of the test part
 - **App names:** a public list of about 200 popular apps. Not the list from the user's phone, which is private
 - **About 20 app names are kept out of the generated voices**, and training clips that contain them are removed. They show whether the model learned to hear names, or only memorized the list
 - **Ways of speaking:** hesitations ("euh, ouvre euh Telegram"), commands after other talk ("Il pleut. Ouvre Drive."), two actions in one sentence
 - **Must open nothing,** about 25% of the generated sentences: "ouvre la porte", and app names inside ordinary talk ("il m'a écrit sur WhatsApp"). No trap that sounds like a command ("on voit un message"): it would teach the mistake we want to fix
 - **Closer to a real phone:** echo of a room, and small changes of speed, on part of the generated voices. No phone-call filter: the app records the full microphone sound
-- **Voices:** Piper here, then Qwen3-TTS (Apache 2.0) on the GPU, with invented voices. No real person is cloned. Piper says "WhatsApp" badly, so the user listens to about 60 names before we generate the rest
+- **Voices:** Piper on the data server, then Qwen3-TTS (Apache 2.0) on the GPU, with invented voices. No real person is cloned. Piper says "WhatsApp" badly, so the user listens to about 60 names before we generate the rest
 - No copying of sentences from the test sets. A script removes them without showing the frozen set
 - No other YouTube or MP3 audio: rights unclear
+- **Statistics (D107):** the preparation script writes `dataset_stats.json`, and `cad data` shows it: per source, the hours, length of clips, number of voices, noise level, share of commands, count per action and per app name, and share of clips rejected
+- **Is the data varied? (D112)** Starting limits, adjusted after the first hour. The same numbers are computed on the user's training sessions, on their computer, to compare. Validation scores are split by the same groups. Accents and age are not measured
+
+| Measure | Alert |
+|---|---|
+| Voices: number of videos, estimated number of voices | The 10 biggest videos are over 5% of the hours |
+| Noise (DNSMOS background): noisy under 3, medium, quiet from 3.5 | Under 20% noisy |
+| Length: under 3 s, 3 to 10 s, over 10 s | Under 20% under 3 s |
+| Speaking speed: slow, normal, fast | One group over 80% |
+| Words: different words, share of validation words seen in training | Under 95% seen |
+| Clips with hesitations or repeated words | Under 5% |
+| Commands: different sentences and voices, per action and per app | Action under 200 sentences, app under 20 |
+| Rejected clips, by noise and length | Noisy clips rejected twice as often as quiet ones |
+
+- **The script** is `training/data/prepare.py`, installed on a server by `training/data/server.sh`. `cad data` shows the statistics
+- **Tested on the user's computer on 2026-12-27,** on public clips (6 to 8 minutes): at most 1.9 GB of memory, 4 cores. Killed three times, it gives exactly the same list. It stops by itself when the disk is nearly full. **Not tested:** `server.sh`, because Docker is not usable from the session here
+- **GigaAM** runs with `transcribe.cpp` too, in its normal version (`Q8_0`, 0.8 GB) instead of the live one: 0.09 s per second of sound instead of about 0.6. On the user's 40 clips, 80% are kept and 78% of those are fully right, against 70% and 82% with the live version: 1 or 2 sentences of difference in quality, more clips kept
+- **Noise** is measured by DNSMOS (background score, 1 to 5). It ranks a quiet clip of the user above a noisy one 96% of the time. Comparing the loudness of speech and silence does not work: other people talking counts as speech
+- **Clips kept: about half of the hours** (50% on 8 minutes of public sound, 70% of the clips). The 1 h sample gives a reliable number: here, one long clip moves the result by 4 points
+- **Time (estimate):** about 16 minutes per hour checked here. `maystro` is probably 2 to 4 times slower: 30 to 65 minutes for the sample, 2 to 4.5 days for 100 h checked, about twice that for 100 h kept
+- **Limit of 2 minutes per video:** about 970 h can be checked in all (estimate from 2 files), so about 485 h kept, just under the 500 h of the full run. If the sample confirms it, go to 3 minutes per video for the full run. Enough for the trial
+- **GigaAM decides word by word (D118):** on the same 8 minutes, 50% of the hours are kept instead of 37%, and 65% of the hours in clips over 10 s are still dropped instead of 81%. On the user's 40 clips: 88% kept instead of 80%, 80% of them fully right instead of 78%. The texts are compared without punctuation, apostrophes, "euh" and groups of 1 to 3 words said twice. The clips to listen to after the sample include some of these
+- **Actions and app names** are counted on the user's computer by `cad data`, not on the server: no Java needed there
 
 ## 4. Trial (at most $10)
 
 Start from the French checkpoint (`fr-de`, Zipformer recipe `zipformer_tdt.json`, `--partial-init`, same vocabulary, languages in the order `fr,de`). Its weights come from the INT4 file, so some training-only parts start from zero.
 
-- **Run A:** 70% ordinary French, 30% commands, about 3,000 steps
+- **Run A:** 70% ordinary French, 30% generated sentences (D105), about 3,000 steps
 - **Run B:** the same, with other voices and noise behind the speaker, writing only the main speaker (noise from MUSAN, CC BY 4.0)
-- Then average the last checkpoints, do a short training in INT4, export, and `cad run`
+- Then, inside each run, average its last checkpoints (A and B are never mixed), do a short training in INT4, export, and `cad run`
 - First 100 steps: check speed, memory and the list of loaded weights. Stop if the forecast is over $10
+- **Every 500 steps:** error on training data and on data never trained on, right words on FLEURS and on the first half of Speech-MASSIVE, app names kept out of training. Stop if the training error falls while the other rises (overfitting), or if FLEURS drops
+- After export, `cad` also shows recall (commands right), precision (100% minus wrong actions) and F1, for all commands and for app names alone
 
 If ordinary French gets worse, the trainer can keep the model close to the original (distillation). The published launcher turns this off, so we would call the trainer directly.
 
@@ -78,12 +131,14 @@ The better of A and B, with the full data and 10,000 to 15,000 steps.
 
 | | Now | Target |
 |---|---|---|
-| Phone sessions, commands right | 81% | 85%, aim 88% |
-| Sessions set aside, commands right (scores only) | once labelled | 85%, and better than today |
+| Phone sessions, commands right | 81% | Minimum 85%, goal 95% (D106) |
+| Sessions set aside, commands right (scores only) | once labelled | Minimum 85% and better than today, goal 95% (D106) |
 | Wrong actions, of those that ran | about 5% | 5% at most |
 | French right words, quiet / noisy | 89% / 80% | 93% / 85% |
 | FLEURS, right words | measured in stage 2 | At most 0.5 point lost |
 | Time of the right action | | At most 50 ms later |
+
+The minimum decides if we keep the model. Missing the goal is not a failure, and we do not spend more just to reach it. With perfect text, today's rules get 98% of the commands of the training sessions (each command alone, 2026-12-27): nearly all that is missing comes from speech, including the people talking nearby, which training may not solve.
 
 The sessions have only 53 commands: 4 points is 2 commands, about the gap between two runs. A gain must therefore also show on Speech-MASSIVE. The right-word targets are proposals, to adjust after the trial. FLEURS is compared with our own measurement, not with the published 8.8% of errors, which is for a second pass and not live.
 
@@ -98,7 +153,7 @@ The sessions have only 53 commands: 4 points is 2 commands, about the gap betwee
 | Disk | | $5 to $10 |
 | One retry, if needed | | What is left of the $50 |
 
-Basis: a [published run](https://arxiv.org/pdf/2310.11230) of a similar size processes about 600 h of sound per hour on an older V100 GPU. The trial replaces this estimate with a measured speed. Data is prepared on this computer, for free (228 GB of disk left), so the GPU never waits. The machine is deleted after each run, once the checkpoints are copied and checked.
+Basis: a [published run](https://arxiv.org/pdf/2310.11230) of a similar size processes about 600 h of sound per hour on an older V100 GPU. The trial replaces this estimate with a measured speed. Data is prepared before the GPU is rented, so it never waits. With the user's server, the disk line falls to the temporary disk of the GPU machine. The machine is deleted after each run, once the checkpoints are copied and checked.
 
 ## 7. Back to the phone
 

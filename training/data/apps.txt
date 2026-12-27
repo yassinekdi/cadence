@@ -1,0 +1,78 @@
+# Popular apps, to count their names in the texts. Public knowledge, not the user's phone. Common words (Messages, Photos, Notes) are left out
+WhatsApp
+Messenger
+Telegram
+Signal Private
+Snapchat
+Instagram
+Facebook
+TikTok
+Twitter
+Threads
+Reddit
+Discord
+Pinterest
+LinkedIn
+BeReal
+Twitch
+YouTube
+Netflix
+Disney Plus
+Prime Video
+Molotov
+Canal Plus
+Spotify
+Deezer
+SoundCloud
+Shazam
+Audible
+Gmail
+Outlook
+Google Maps
+Google Drive
+Google Photos
+Waze
+Citymapper
+Uber
+BlaBlaCar
+SNCF Connect
+Doctolib
+Vinted
+Leboncoin
+Amazon
+AliExpress
+Shein
+Temu
+Zalando
+Deliveroo
+Uber Eats
+Too Good To Go
+Marmiton
+Yuka
+Airbnb
+Booking
+Tripadvisor
+PayPal
+Lydia
+Revolut
+Boursorama
+Duolingo
+Strava
+Skype
+Zoom
+Microsoft Teams
+WeTransfer
+Dropbox
+OneDrive
+Chrome
+Firefox
+ChatGPT
+Pronote
+Candy Crush
+Clash Royale
+Clash of Clans
+Pokémon Go
+Fortnite
+Minecraft
+Roblox
+Among Us

@@ -11,7 +11,7 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 from rich.text import Text
-from . import label as labels, lab, phone as pixel, store
+from . import data as training, label as labels, lab, phone as pixel, store
 
 MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
 screen = Console(highlight=False)
@@ -320,6 +320,41 @@ def phone(device: Annotated[str | None, typer.Option("--device", help="Another d
     if bad:
         notes.append(f"{bad} actions left out of the delays: the time of their word is wrong")
     screen.print(Text("\n".join(notes), style=SOFT))
+
+
+@app.command()
+def data(folders: Annotated[list[str] | None, typer.Argument(help="Works copied from the servers, in ~/cadence-models/training/data. Without it: all of them")] = None):
+    """Describe the training data: how much was kept, and whether it is varied enough."""
+    try:
+        with screen.status("Reading the lists", spinner_style="cyan"):
+            there = [training.FOLDER / f for f in folders] if folders else sorted(p.parent for p in training.FOLDER.glob("*/lists"))
+            if not there:
+                raise store.Problem(f"Nothing in {training.FOLDER} yet")
+            store.build_rules()
+            s = training.report(there)
+    except store.Problem as problem:
+        fail(problem)
+    percent = lambda v: "-" if v is None else f"{v:.0%}"
+    parts = lambda d: "  ".join(f"{k} {percent(v)}" for k, v in d.items()) or "-"
+    t = table(("Training data", "left"), ("", "left"))
+    t.add_row("Kept", f"[{MAIN}]{percent(s['kept'])}[/] of the hours: {s['hours_kept']:.2f} h of {s['hours_checked']:.2f} h, {s['clips']} clips")
+    t.add_row("Why", parts(s["why"]))
+    t.add_row("Source", parts(s["source"]))
+    t.add_section()
+    t.add_row("Voices", f"about {s['voices']}, in {s['videos']} videos. The 10 biggest videos: {percent(s['biggest_videos'])}")
+    for name, groups in s["groups"].items():
+        t.add_row(name, parts(groups))
+    t.add_row("Words", f"{s['different_words']} different, {percent(s['validation_words_seen'])} of the validation words seen")
+    t.add_row("Hesitations, repeated words", f"{percent(s['hesitations'])} of the clips")
+    t.add_section()
+    for name, groups in s["rejected"].items():
+        t.add_row(f"Rejected, by {name.lower()}", parts(groups))
+    t.add_row("The app would act on", "  ".join(f"{a} {n}" for a, n in s["actions"].items()) or "no clip")
+    t.add_row("App names", "  ".join(f"{a} {n}" for a, n in list(s["apps"].items())[:12]) or "none")
+    if any(s["removed"].values()):
+        t.add_row("Left out when merging", "  ".join(f"{k}: {n} clips" for k, n in s["removed"].items() if n))
+    screen.print(t)
+    screen.print(Panel(Text("\n".join(s["alerts"]) or "Nothing"), title="Alerts", border_style=BAD if s["alerts"] else GOOD, box=box.ROUNDED, expand=False))
 
 
 KINDS = {"1": ("open an app", "open_app"), "2": ("go back", "go_back"), "3": ("home screen", "go_home"), "4": ("scroll down", "scroll_down"),

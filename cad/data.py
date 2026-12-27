@@ -1,0 +1,130 @@
+"""Describes the training data (D107) and says if it is varied enough (D112), from the lists written by training/data/prepare.py."""
+import hashlib, json, re, subprocess
+from collections import Counter
+import numpy as np
+from . import store
+from .lab import HESITATIONS, words
+
+FOLDER = store.HOME / "training/data"               # one folder per work, copied from the server: lists/ and voices/
+VALIDATION = store.HOME / "training/validation.txt"  # texts of FLEURS, dev part
+APPS = store.REPO / "training/data/apps.txt"
+PER_VIDEO = 120                                      # seconds, over all servers together
+SAME_VOICE = 0.55                                    # two clips closer than this: same person. Rough
+GROUPS = {   # name: (value of a clip, [(group, below)]). Starting limits, to adjust after the first hour
+    "Background": (lambda c: c["background"], [("noisy", 3.0), ("medium", 3.5), ("quiet", 9)]),
+    "Length": (lambda c: c["seconds"], [("under 3 s", 3), ("3 to 10 s", 10), ("over 10 s", 1e9)]),
+    "Speed": (lambda c: len(c["text"].split()) / c["speech"] if c["speech"] >= 1 and c["text"] else None,
+              [("slow", 2.5), ("normal", 5), ("fast", 1e9)])}
+
+
+def read(folders):
+    """The clips of all the folders together: none twice, and the limit per video on the total (D116)."""
+    clips, seen, twice, video, over = [], set(), 0, Counter(), 0
+    lists = [json.loads(line) for f in folders for path in sorted((f / "lists").glob("*.jsonl")) for line in path.read_text().splitlines()]
+    if not lists:
+        raise store.Problem(f"No finished list in {', '.join(map(str, folders))}")
+    for c in sorted(lists, key=lambda c: hashlib.sha256(c["id"].encode()).digest()):
+        if c["id"] in seen:
+            twice += 1
+        elif video[c["video"]] + c["seconds"] > PER_VIDEO + 1:
+            over += 1
+        else:
+            seen.add(c["id"])
+            video[c["video"]] += c["seconds"]
+            clips.append(c)
+    prints = {}
+    for f in folders:
+        for path in sorted((f / "voices").glob("*.npz")):
+            with np.load(path) as z:
+                prints.update(zip(z["ids"].tolist(), z["prints"].astype(np.float32)))
+    return clips, prints, {"twice": twice, "over the limit per video": over}
+
+
+def voices(prints):
+    """Roughly how many people: each clip joins the closest voice already found, or starts a new one."""
+    centres, sizes = np.zeros((0, 1), np.float32), []
+    for p in prints:
+        if len(sizes):
+            near = centres @ p / np.linalg.norm(centres, axis=1)
+            best = int(near.argmax())
+            if near[best] >= SAME_VOICE:
+                centres[best] += p
+                sizes[best] += 1
+                continue
+        centres = np.concatenate([centres.reshape(-1, len(p)), p[None]])
+        sizes.append(1)
+    return len(sizes)
+
+
+def group(name, clip):
+    value, limits = GROUPS[name]
+    v = value(clip)
+    return None if v is None else next(g for g, below in limits if v < below)
+
+
+def actions(texts, apps):
+    """What the Kotlin rules would do with each text."""
+    done = subprocess.run(["java", "-cp", store.RULES, "cadence.replay.SaidKt"], capture_output=True, text=True, encoding="utf-8",
+                          input="".join(json.dumps({"apps": {a: [] for a in apps}, "said": t}) + "\n" for t in texts))
+    if done.returncode:
+        raise store.Problem(f"The Kotlin rules stopped:\n{done.stderr[-1500:]}")
+    return [json.loads(line).get("action") for line in done.stdout.splitlines()]
+
+
+def describe(clips, prints, validation, apps, act=actions):
+    seconds = lambda some: sum(c["seconds"] for c in some)
+    share = lambda part, whole: seconds(part) / seconds(whole) if whole else None
+    kept = [c for c in clips if c["kept"]]
+    if not kept:
+        raise store.Problem("No clip was kept")
+    s = {"clips": len(kept), "hours_checked": seconds(clips) / 3600, "hours_kept": seconds(kept) / 3600,
+         "kept": share(kept, clips),
+         "why": {why: share([c for c in clips if c["why"] == why], clips) for why, _ in Counter(c["why"] for c in clips).most_common()},
+         "source": {f: share([c for c in kept if c["file"].startswith(f)], kept) for f in sorted({c["file"].split("-")[0] for c in kept})}}
+    video = Counter()
+    for c in kept:
+        video[c["video"]] += c["seconds"]
+    s |= {"videos": len(video), "biggest_videos": sum(v for _, v in video.most_common(10)) / seconds(kept),
+          "voices": voices([prints[c["id"]] for c in kept if c["speech"] >= 1.5 and c["id"] in prints])}
+    s["groups"], s["rejected"] = {}, {}
+    for name, (_, limits) in GROUPS.items():
+        known = [c for c in kept if group(name, c)]
+        s["groups"][name] = {g: share([c for c in known if group(name, c) == g], known) for g, _ in limits} if known else {}
+        if name != "Speed":     # a rejected clip has no text
+            s["rejected"][name] = {g: 1 - share([c for c in some if c["kept"]], some) for g, _ in limits
+                                   if (some := [c for c in clips if group(name, c) == g])}
+    texts = [words(c["text"], "fr") for c in kept]
+    known = {w for t in texts for w in t}
+    asked = [w for line in validation for w in words(line, "fr")]
+    hesitates = [bool(HESITATIONS & set(re.findall(r"\w+", c["text"].lower()))) or any(a == b for a, b in zip(t, t[1:])) for c, t in zip(kept, texts)]
+    s |= {"different_words": len(known), "validation_words_seen": sum(w in known for w in asked) / len(asked) if asked else None,
+          "hesitations": sum(hesitates) / len(kept)}
+    s["actions"] = dict(Counter(a for a in act([c["text"] for c in kept], apps) if a).most_common())
+    s["apps"] = dict(Counter(a for a in apps for c in kept if re.search(rf"\b{re.escape(a)}\b", c["text"], re.I)).most_common())
+    s["alerts"] = alerts(s)
+    return s
+
+
+def alerts(s):
+    """The limits of step3.md. Those on commands are for the generated voices, not for ordinary French."""
+    g, found = s["groups"], []
+    add = lambda bad, text: found.append(text) if bad else None
+    add(s["biggest_videos"] > 0.05, f"The 10 biggest videos are {s['biggest_videos']:.0%} of the hours, 5% at most")
+    add(g["Background"].get("noisy", 0) < 0.2, f"Noisy clips are {g['Background'].get('noisy', 0):.0%} of the hours, 20% at least")
+    add(g["Length"].get("under 3 s", 0) < 0.2, f"Clips under 3 s are {g['Length'].get('under 3 s', 0):.0%} of the hours, 20% at least")
+    for name, part in g["Speed"].items():
+        add(part > 0.8, f"Speaking speed: {part:.0%} is {name}, 80% at most")
+    seen = s["validation_words_seen"]
+    add(seen is not None and seen < 0.95, f"{seen or 0:.0%} of the validation words are in the data, 95% at least")
+    add(s["hesitations"] < 0.05, f"{s['hesitations']:.0%} of the clips have hesitations or repeated words, 5% at least")
+    r = s["rejected"]["Background"]
+    add(r.get("noisy", 0) > 2 * r.get("quiet", 1), "Noisy clips are rejected twice as often as quiet ones")
+    return found
+
+
+def report(folders):
+    clips, prints, removed = read(folders)
+    apps = [a for a in APPS.read_text().splitlines() if a and not a.startswith("#")]
+    s = describe(clips, prints, VALIDATION.read_text().splitlines() if VALIDATION.exists() else [], apps) | {"removed": removed}
+    store.save(folders[0].parent / "dataset_stats.json", s)
+    return s
