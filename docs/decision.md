@@ -93,6 +93,8 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D87 | 2026-12-27 | The scores of the Lab go in git (`results/lab.jsonl`), each with its version, code, model, recordings and device. The texts heard stay in `~/cadence-models/lab/` | The history is kept with the code, without anything the user said. Applies D36 | Active |
 | D88 | 2026-12-27 | The expected action of each of the 30 noisy recordings is written by the agent, then checked by the user. It stays with the recordings, out of git | Without it, only words can be counted, not right and wrong actions | Active |
 | D89 | 2026-12-27 | `cad` is kept up to date with the project (new models, settings, actions, recordings). The rules are in `AGENTS.md` | Asked by the user: otherwise it stops measuring what Cadence really is | Active |
+| D90 | 2026-12-27 | `cad phone` shows the delays, the missed commands and the state of the samples (on the computer, still on the phone, set aside, saving on or off). Missed commands are an estimate first (a command was started, nothing ran), then the exact share once the sentences are sorted (Q12) | Asked by the user: delays alone do not say how well it works. What was really said is not written down yet | Active |
+| D91 | 2026-12-27 | After each collection, the agent turns the new sessions into test or training data: what was really said, and the expected actions. The user only checks the doubtful sentences. The steps are in `AGENTS.md` | Asked by the user: samples must not wait unsorted, and they should not have to check everything | Active |
 
 ## Open
 
@@ -104,8 +106,8 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | Q9 | How heavy files (models, checkpoints) are listed in git. What each result records is settled by D87 | First model file |
 | Q10 | One download with the models included, or a small app that fetches them at first launch | Before sharing the app with anyone else |
 | Q11 | iOS: what Cadence could do there, since iOS does not let an app control other apps | After v0 |
-| Q12 | How the saved sentences (D74) are sorted: proposal, listen again with the models already on the computer (TinyASR on the whole recording, GigaAM, Nemotron), and show only the doubtful ones. How names are replaced before the text enters git (D36) | Once there are real sentences |
+| Q12 | How names are replaced in the saved sentences (D74) before the text enters git (D36). How they are sorted is settled by D91 | Before the first saved sentence enters git |
 | Q13 | Sending saved data from other people's phones: how, and what they see before. The user leans towards sending everything, without filtering | Before sharing the app with anyone else |
 | Q14 | How to stop other people's voices from being taken as commands, or stuck to the user's words: recognize the user's voice, or another speech model. Loudness alone is not enough | With the Lab |
 | Q15 | Whether to pause the model of the wrong language once the language is clear: about half the computing | With the Lab |
-| Q16 | How `cad phone` counts missed commands on real sessions, since what was really said is not written down. Proposal: an estimate first (a command was started, nothing ran), then the exact share once the sentences are sorted (Q12) | When building `cad phone` |
+| Q17 | How the 30% of sessions for the test set (D75) are drawn. Proposal: from the file name (sha256(name) % 10 < 3), so that nobody picks. The first 13 sessions stay out of the test set: they were used to fix the app | Next collection |

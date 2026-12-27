@@ -85,7 +85,6 @@ def cache(version, clips):
 
 def act(version, heard, clips):
     """Gives what was heard to the Kotlin rules, and adds the steps they ran."""
-    app = store.REPO / "app"
     paths = {c["id"]: c["sound"] for c in clips}
     with tempfile.TemporaryDirectory() as folder:
         lines = []
@@ -93,7 +92,7 @@ def act(version, heard, clips):
             raw = Path(folder) / f"{i}.raw"
             raw.write_bytes(sound(paths[h["id"]], h["shift"]).tobytes())
             lines.append(json.dumps({"id": i, "sound": str(raw), "events": h["events"], "languages": len(version["speech"]["languages"])}))
-        done = subprocess.run(["java", "-cp", f"{app}/replay/build/install/replay/lib/*", "cadence.replay.LiveKt",
+        done = subprocess.run(["java", "-cp", store.RULES, "cadence.replay.LiveKt",
                                str(store.LAB / "apps.json"), ",".join(version["rules"]["actions"])],
                               input="\n".join(lines) + "\n", capture_output=True, text=True, encoding="utf-8")
     if done.returncode:
@@ -171,9 +170,7 @@ def run(versions, set_name, runs, progress=lambda done, total: None):
         raise store.Problem(f"The list of apps is missing: {store.LAB / 'apps.json'}")
     for v in versions:
         speech.kind(v["speech"])
-    built = subprocess.run([store.REPO / "app/gradlew", "-q", "-p", store.REPO / "app", ":replay:installDist"], capture_output=True, text=True)
-    if built.returncode:
-        raise store.Problem(f"The Kotlin rules did not build:\n{built.stderr[-1500:]}")
+    store.build_rules()
     heard, folders = {v["name"]: [] for v in versions}, {v["name"]: cache(v, clips) for v in versions}
     todo = [(v, r) for v in versions for r in range(runs) if not (folders[v["name"]] / f"{r}.json").exists()]
     alone = [v for v in versions if not (folders[v["name"]] / "computing.json").exists()]
@@ -211,5 +208,8 @@ def run(versions, set_name, runs, progress=lambda done, total: None):
               "model": store.digest(*speech.kind(v["speech"]).files(v["speech"]["languages"])),
               "recordings": {"set": set_name, "count": len(clips), "id": data}, "device": "computer", "runs": runs,
               "scores": {**score(heard[v["name"]]), "computing": json.loads((folders[v["name"]] / "computing.json").read_text())}} for v in versions]
+    for l in lines[1:]:   # how much later than the first version, for the history
+        late = [g for r in gaps(heard[versions[0]["name"]], heard[l["version"]], "right") for g in r]
+        l["compared"] = {"with": versions[0]["name"], "action_ms": round(sum(late) / len(late) * 1000) if late else None}
     store.remember(lines)
     return heard, lines

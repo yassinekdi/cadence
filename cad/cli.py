@@ -10,7 +10,7 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 from rich.text import Text
-from . import lab, store
+from . import lab, phone as pixel, store
 
 MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
 screen = Console(highlight=False)
@@ -40,8 +40,17 @@ def spread(values):
     return text if min(values) == max(values) else f"{text} [{SOFT}]({min(values)}-{max(values)})[/]"
 
 
-def seconds(value):
-    return "-" if value is None else f"{value:.2f} s"
+def compared(line):
+    """The gap with the first version of the same run."""
+    c = line.get("compared")
+    if not c or c["action_ms"] is None:
+        return f"[{SOFT}]-[/]"
+    ms = c["action_ms"]
+    return f"{abs(ms)} ms\n{'later' if ms > 0 else 'earlier'}"
+
+
+def share(part, total):
+    return f"{part / total:.0%}" if total else "-"
 
 
 def said(value):
@@ -121,7 +130,8 @@ def home(context: typer.Context):
     screen.print(Panel(Text.assemble(("cad", MAIN), "  the Cadence Lab\n", ("Measures each version the same way", SOFT)), box=box.ROUNDED, border_style="cyan", expand=False))
     t = table(("Command", "left"), ("What it does", "left"))
     for command, what in (("cad run v0 v0-normal-cpu", "Same recordings through several versions, side by side"),
-                          ("cad history", "Results over time"), ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
+                          ("cad history", "Results over time"),
+                          ("cad phone", "Real sessions: delays, missed commands, samples"), ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
         t.add_row(command, what)
     screen.print(t)
     past = store.history()
@@ -164,24 +174,23 @@ def history(version: Annotated[str | None, typer.Argument(help="Only this versio
     if not lines:
         fail("Nothing measured yet. Start with: cad run v0")
     t = table(("Date", "left"), ("Version", "left"), ("Words\nheard", "right"), ("Commands\ndone", "right"), ("Wrong\nactions", "right"),
-              ("Action\nafter", "right"), ("CPU\nused", "right"), *((("Recordings", "left"), ("Code", "left")) if screen.width >= 105 else ()))
+              ("Right\naction", "right"), ("CPU\nused", "right"), *((("Recordings", "left"), ("Code", "left")) if screen.width >= 105 else ()))
     for column in t.columns:
         column.no_wrap = True
-    share = lambda values, total: f"{average(values) / total:.0%}" if total else "-"
     for i, l in enumerate(lines):
         s = l["scores"]
         if i and l["run"] != lines[i - 1]["run"]:
             t.add_section()
-        t.add_row(f"{datetime.fromisoformat(l['date']):%d %b %H:%M}", Text(l["version"], style="bold"), share(s["words_right"], s["words"]),
-                  share(s["commands_right"], s["commands"]), f"{average(s['wrong_actions']):.1f}", seconds(s["action_at"]), f"{s['computing']:.0%}",
+        t.add_row(f"{datetime.fromisoformat(l['date']):%d %b %H:%M}", Text(l["version"], style="bold"), share(average(s["words_right"]), s["words"]),
+                  share(average(s["commands_right"]), s["commands"]), f"{average(s['wrong_actions']):.1f}", compared(l), f"{s['computing']:.0%}",
                   *[Text(f"{l['recordings']['set']} {l['recordings']['count']} ×{l['runs']}", style=SOFT),
                     Text(l["code"]["commit"] + ("*" if l["code"]["changed"] else ""), style=SOFT)][:len(t.columns) - 7])
     screen.print(t)
     notes = ["Words heard     said words that were written correctly",
              "Commands done   known commands that ran the right action",
              "Wrong actions   actions nobody asked for, per run of all the recordings",
-             "Action after    from the start of the recording, speaking included: only the",
-             "                difference between two versions means something",
+             "Right action    how much earlier or later than the first version of the same run,",
+             "                on the same recordings (never the sessions of the phone)",
              "CPU used        computing time, as a share of the length of the sound", ""]
     if len(t.columns) == 7:
         notes.append("Widen the terminal to also see the recordings and the code")
@@ -219,3 +228,70 @@ def show(version: Annotated[str, typer.Argument(help="A file of versions/, witho
         s = last["scores"]
         screen.print(f"[{SOFT}]Last measured {last['date'][:10]}: {average(s['commands_right']):.1f} of {s['commands']} commands right, "
                      f"{average(s['wrong_actions']):.1f} wrong actions, computing {s['computing']:.0%}[/]")
+
+
+@app.command()
+def phone(device: Annotated[str | None, typer.Option("--device", help="Another device than the plugged phone, for example emulator-5580")] = None):
+    """Show the real sessions saved by the app: delays, missed commands and where the samples are."""
+    try:
+        with screen.status("Reading the sessions", spinner_style="cyan"):
+            found, state = pixel.sessions(), pixel.look(device)
+    except store.Problem as problem:
+        fail(problem)
+    count = pixel.samples(found)
+    where = Table.grid(padding=(0, 2))
+    where.add_row("On this computer", f"{count['usable']} usable, {count['set aside']} set aside for the test set" + (f", {count['not sorted']} not sorted yet" if count["not sorted"] else ""))
+    if state:
+        when = "" if state["now"] else f" [{SOFT}](seen {datetime.fromisoformat(state['at']):%d %b %H:%M}, not plugged in now)[/]"
+        where.add_row("Still on the phone", f"{state['waiting']}{when}")
+        where.add_row("Saving", (f"[{GOOD}]on[/]" if state["saving"] else f"[{BAD}]off[/]: nothing new is saved") + when)
+    else:
+        where.add_row("On the phone", f"[{SOFT}]not known: it is not plugged in[/]")
+    screen.print(Panel(where, title="Samples", border_style="cyan", box=box.ROUNDED, expand=False))
+    if not found:
+        return
+
+    good, bad = pixel.delays(found)
+    t = table(("Delay", "left"), ("Half under", "right"), ("9 in 10 under", "right"), title=f"Delays, {len(good)} actions")
+    def row(label, values):
+        if values:
+            ordered = sorted(values)
+            t.add_row(label, f"{median(ordered):.0f} ms", f"{ordered[-(-len(ordered) * 9 // 10) - 1]:.0f} ms" if len(ordered) >= 10 else "-")
+    direct, waited = [x for x in good if not x["paused"]], [x for x in good if x["paused"]]
+    split = [x for x in waited if x["waited"] is not None]
+    row(f"Speech, when no silence is needed ({len(direct)})", [x["speech"] for x in direct])
+    if split:
+        row(f"Speech, before a silence ({len(split)})", [max(0, x["speech"] - x["waited"]) for x in split])
+        row(f"Waiting for the silence ({len(split)})", [x["waited"] for x in split])
+    row(f"Speech and silence together ({len(waited) - len(split)})", [x["speech"] for x in waited if x["waited"] is None])
+    row("Rules", [x["rules"] for x in good])
+    row("Running the action", [x["action"] for x in good])
+    t.add_section()
+    row("Total, from the end of the word", [x["total"] for x in good])
+    screen.print(t)
+
+    usable = [s for s in found if s["state"] == "usable"]
+    tries = sum(s["tries"] for s in usable)
+    t = table(("Target (D45)", "left"), ("Now", "right"), ("Target", "right"))
+    def goal(label, part, total, target, sure=True):
+        if total:
+            t.add_row(label, f"[{SOFT if not sure else GOOD if part / total >= target else BAD}]{part / total:.0%}[/]", f"{target:.0%}")
+    goal(f"Actions within {pixel.TARGET_MS} ms of the word", sum(x["total"] <= pixel.TARGET_MS for x in good), len(good), 0.9)
+    goal("Commands that ran, when it happened (estimate)", tries - sum(s["missed"] for s in usable), tries, 0.85)
+    goal("Commands that ran, today's rules (estimate)", tries - sum(s["missed_today"] for s in usable), tries, 0.85, sure=False)
+    screen.print(t)
+
+    t = table(("Session", "left"), ("Length", "right"), ("Ran", "right"), ("Missed", "right"), ("Behind", "right"), ("At worst", "right"), ("Sample", "left"))
+    for s in found:
+        t.add_row(f"{s['date']:%d %b %H:%M:%S}", "-" if s["seconds"] is None else f"{s['seconds']:.0f} s", str(sum(s["ran"])),
+                  share(s["missed"], s["tries"]) if s["state"] == "usable" else f"[{SOFT}]hidden[/]", share(s["late"], s["texts"]), "-" if s["behind"] is None else f"{s['behind'] / 1000:.1f} s",
+                  s["state"] if s["state"] == "usable" else f"[{SOFT}]{s['state']}[/]")
+    screen.print(t)
+    notes = ["Missed   a command was started and nothing ran. What was really said is not",
+             "         written down, so talk that sounds like a command counts too",
+             "Today    too good to be true: the rules were fixed on some of these sessions",
+             f"Behind   how often the phone was more than {pixel.TARGET_MS} ms late on the sound",
+             "At worst the most it was late"]
+    if bad:
+        notes.append(f"{bad} actions left out of the delays: the time of their word is wrong")
+    screen.print(Text("\n".join(notes), style=SOFT))

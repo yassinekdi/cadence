@@ -9,6 +9,8 @@ HISTORY = REPO / "results" / "lab.jsonl"    # scores only: in git
 VERSIONS = REPO / "versions"
 SETS = {"noisy": "audio-user-noisy", "quiet": "audio-user-quiet"}
 
+RULES = f"{REPO}/app/replay/build/install/replay/lib/*"    # the Kotlin rules, for java -cp
+
 
 class Problem(Exception):
     """Something the user can fix: shown without a traceback."""
@@ -39,6 +41,12 @@ def recordings(name):
     if missing:
         raise Problem(f"No expected action for {', '.join(missing)}")
     return [{**c, "sound": str(folder / f"{c['id']}.wav"), **expected[c["id"]]} for c in clips]
+
+
+def build_rules():
+    built = subprocess.run([REPO / "app/gradlew", "-q", "-p", REPO / "app", ":replay:installDist"], capture_output=True, text=True)
+    if built.returncode:
+        raise Problem(f"The Kotlin rules did not build:\n{built.stderr[-1500:]}")
 
 
 def digest(*paths):

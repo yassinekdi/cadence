@@ -48,8 +48,8 @@ class Listener(private val context: Context, private val apps: Apps, private val
     fun stop(why: String) { ending = why; listening = false }
     fun close() { stop("service off"); worker.shutdown() }
 
-    /** A step that ran. Times in ms since the phone started. */
-    private class Ran(val step: Step, val recognized: Double, val decided: Double, val acted: Double)
+    /** A step that ran. Times in ms since the phone started. [waited]: ms of silence that it needed. */
+    private class Ran(val step: Step, val waited: Double, val recognized: Double, val decided: Double, val acted: Double)
 
     private fun listen(source: Source) {
         val sentence = Sentence(setOf("open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"))
@@ -89,7 +89,8 @@ class Listener(private val context: Context, private val apps: Apps, private val
                     tries = sentence.tries
                     for (step in steps) {
                         run(step)
-                        ran += Ran(step, recognized, decided, now())
+                        val waited = if (step.paused) (time - tiny.hearing.texts[step.language].spoke) * 1000 else 0.0
+                        ran += Ran(step, waited, recognized, decided, now())
                         if (step.answer.out == Out.ACT) lastCommand = time
                         if (step.answer.action == "stop") { ending = "stop said"; return }
                     }
@@ -119,7 +120,7 @@ class Listener(private val context: Context, private val apps: Apps, private val
             val s = r.step
             val spoken = tiny.hearing.texts[s.language].words.getOrNull(s.words - 1)?.let { origin + it.end * 1000 }
             write("step", "answer" to (s.answer.action ?: s.answer.reason), "name" to (s.answer.app ?: s.answer.name),
-                "language" to Tiny.LANGUAGES[s.language], "at_pause" to s.paused,
+                "language" to Tiny.LANGUAGES[s.language], "at_pause" to s.paused, "waited_ms" to r.waited,
                 "word_to_text_ms" to spoken?.let { r.recognized - it }, "text_to_decision_ms" to r.decided - r.recognized,
                 "decision_to_action_ms" to r.acted - r.decided, "total_ms" to spoken?.let { r.acted - it })
         }

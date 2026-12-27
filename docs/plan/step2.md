@@ -99,9 +99,12 @@ Built on the emulator, then tried by the user on the phone.
 
 **The Lab (2026-12-27),** the `cad` command (D85 to D87), in `cad/`. Install it with `uv tool install --editable .`:
 
-- `cad run v0 v0-normal-cpu` plays the same recordings to several versions, `cad history` shows the results over time, `cad show v0` draws a version. Left: `cad phone` (delays, missed commands (Q16), state of the samples), then GigaAM
+- `cad run v0 v0-normal-cpu` plays the same recordings to several versions, `cad history` shows the results over time, `cad show v0` draws a version. `cad phone` shows the real sessions (D90), also when the phone is not plugged in. Left: GigaAM
 - The pause detection moved from the app to `app/rules/`, so that the Lab and the app use the same code
 - Each recording is played 4 times, starting a little later each time. Times are those of the recording, without computing time
+- The user checked the expected actions of the 30 recordings (D88)
+- First `cad phone`, 17 usable sessions: about 23 of 42 started commands were missed when it happened, 6 with today's rules on the same texts. That second number is too good: the rules were fixed on some of these sessions. On all 20 sessions, half of the actions came within about 0.6 s of the end of the word, 9 in 10 within 3.6 s
+- The app now also saves how long it waited for a silence (`waited_ms`), to separate it from speech. Not on the Pixel yet
 - First result, low CPU mode (D81), 30 noisy recordings on the computer: without it, the right action comes about 200 ms earlier, with as many right commands (10 of 11), but computing goes from 13% to 21% of the time. To be confirmed on the Pixel, where the normal mode fell behind during long talk
 
 - Left: the Lab (D84), then the delays, the choice of the speech model on the user's voice, and the targets (D45)

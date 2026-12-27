@@ -1,5 +1,7 @@
 """uv run python -m unittest cad.test_lab"""
-import unittest
+import json, tempfile, unittest
+from pathlib import Path
+from .phone import delays, missed, read, state
 from .lab import found, gaps, judge, score, words
 
 VERSION = {"speech": {"languages": ["fr", "en"]}, "rules": {"actions": ["open_app", "go_back"]}}
@@ -48,6 +50,29 @@ class Lab(unittest.TestCase):
         a = [{"id": "a", "run": 0, "words": {0: 1.0, 1: 2.0}}, {"id": "a", "run": 1, "words": {0: 1.0}}]
         b = [{"id": "a", "run": 0, "words": {0: 1.5}}, {"id": "a", "run": 1, "words": {0: 0.5}}]
         self.assertEqual(gaps(a, b, "words"), [[0.5], [-0.5]])
+
+
+class Phone(unittest.TestCase):
+    def test_missed_is_counted_sentence_by_sentence(self):
+        self.assertEqual(missed([2, 0, 1], [1, 1, 1]), 1)   # an extra action elsewhere does not hide it
+
+    def test_new_sessions_are_not_sorted(self):
+        self.assertEqual([state(n, {"1798325680632"}) for n in ("1798325680631", "1798325680632", "1798325680633")], ["usable", "set aside", "not sorted"])
+
+    def test_read_keeps_no_text(self):
+        step = {"type": "step", "at_pause": True, "word_to_text_ms": 600, "text_to_decision_ms": 2, "decision_to_action_ms": 3, "total_ms": 605}
+        lines = [{"type": "start", "apps": {}}, {"type": "text", "at": 1, "late_ms": 90, "fr": "SECRET", "en": "SECRET"},
+                 {**step, "answer": "open_app", "name": "SECRET"}, {"type": "over", "at": 2}, {**step, "answer": "app_not_found", "name": "SECRET"},
+                 {**step, "answer": "go_back", "word_to_text_ms": -5}, {"type": "end"}]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "1798325680631.jsonl"
+            path.write_text("\n".join(map(json.dumps, lines)))
+            s = read(path, {path.stem})
+        self.assertNotIn("SECRET", str(s))
+        self.assertEqual((s["ran"], s["behind"], s["state"]), ([1, 1], 90, "set aside"))
+        self.assertEqual((s["late"], s["texts"]), (0, 1))
+        good, bad = delays([s])
+        self.assertEqual((len(good), bad), (1, 1))
 
 
 if __name__ == "__main__":

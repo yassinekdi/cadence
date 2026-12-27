@@ -31,3 +31,13 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 - New recordings: add them to `SETS` in `cad/store.py`, with their expected actions
 - A stage added to or removed from the chain: update the diagram of `cad show`
 - Before saying that a change is better, compare it with `cad run`, and commit the new lines of `results/lab.jsonl` with it
+
+## After each `scripts/app.sh <device> collect`
+
+Do this in the same turn, for every new session (D91):
+
+1. Draw which set it goes to, test or training (D75). The way to draw is not decided yet (Q17): ask before the first time
+2. Listen to it again with the models on the computer, and write what was really said and the expected actions, in the format of `docs/design/data-format.md`
+3. Show the user every doubtful sentence and let them decide. Never guess
+4. Never use a sentence of the test set to fix the rules or a model (D55, D75)
+5. Texts and sound stay in `~/cadence-models/`, never in git, until Q12 is settled
