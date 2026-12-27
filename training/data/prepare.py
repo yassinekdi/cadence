@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Prepares the ordinary French of step 3 (docs/plan/step3.md): downloads YODAS-Granary, keeps the clips whose text is confirmed
+"""Prepares the ordinary French or English of step 3 (docs/plan/step3.md): downloads YODAS-Granary, keeps the clips whose text is confirmed
 by the other speech models (D114, D118), and saves the sound (FLAC) with one line of measures per clip.
 
     prepare.py run sample --hours 1 --minutes-per-file 30        1 hour checked, half from fr000, half from fr100
     prepare.py run full --hours 100 --count kept --part 1/2      this server takes one file in two (D116)
+    prepare.py run english --lang en --hours 1           English (D121), French without --lang
     prepare.py status sample
     prepare.py models, prepare.py check                          after the installation
 
@@ -17,7 +18,8 @@ sys.path.insert(0, str(REPO))
 
 DATASET = "espnet/yodas-granary"
 REVISION = "969944574ea3f37890beaf67ea651e160cfaf043"
-FOLDERS = ("fr000", "fr100")      # videos with subtitles written by people, and without. Both texts are from Whisper
+# Videos with subtitles written by people, and without. Both texts are from Whisper. English has no "ast": it is not translated
+FOLDERS = {"fr": ("fr000/ast", "fr100/ast"), "en": ("en000/asr_only", "en100/asr_only")}
 RATE = 16000
 FREE_GB = 20                      # never go under this much free disk
 FILES = {"cohere.gguf": ("https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/"
@@ -89,20 +91,20 @@ def fetch(url, path, sha256):
     raise Stop(f"{path.name} cannot be downloaded")
 
 
-def granary_files(job):
-    """Every file with its fingerprint, fr000 and fr100 in turn. Asked once, then kept."""
+def granary_files(job, lang):
+    """Every file with its fingerprint, one folder after the other in turn. Asked once, then kept."""
     kept = job / "files.json"
     if not kept.exists():
         found = {}
-        for folder in FOLDERS:
-            url = f"https://huggingface.co/api/datasets/{DATASET}/tree/{REVISION}/data/{folder}/ast?limit=1000"
+        for folder in FOLDERS[lang]:
+            url = f"https://huggingface.co/api/datasets/{DATASET}/tree/{REVISION}/data/{folder}?limit=1000"
             with urllib.request.urlopen(url, timeout=60) as answer:
                 if 'rel="next"' in (answer.headers.get("Link") or ""):
                     raise SystemExit("The list of files has several pages: this script reads only one")
                 found[folder] = sorted((f["path"], f["lfs"]["oid"]) for f in json.load(answer) if f["path"].endswith(".parquet"))
         longest = max(map(len, found.values()))
-        write(kept, [{"name": f"{folder}-{Path(path).stem}", "path": path, "sha256": oid, "number": i}
-                     for i in range(longest) for folder in FOLDERS for path, oid in found[folder][i:i + 1]])
+        write(kept, [{"name": f"{folder.split('/')[0]}-{Path(path).stem}", "path": path, "sha256": oid, "number": i}
+                     for i in range(longest) for folder in FOLDERS[lang] for path, oid in found[folder][i:i + 1]])
     return json.loads(kept.read_text())
 
 
@@ -145,11 +147,40 @@ def take_out(parquet, work, seconds_per_video, seconds):
 
 # ---------------------------------------------------------------- the texts
 
-def plain(text):
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+SHORT = [(r"\bcan't\b", "can not"), (r"\bcannot\b", "can not"), (r"\bwon't\b", "will not"), (r"n't\b", " not"), (r"'m\b", " am"), (r"'re\b", " are"),
+         (r"'ve\b", " have"), (r"'ll\b", " will"), (r"\b(it|that|what|there|here|he|she|who|where|how)'s\b", r"\1 is"), (r"\blet's\b", "let us"),
+         (r"\b(\w{3,})is(e[sd]?|ing|ations?)\b", r"\1iz\2"), (r"\bgonna\b", "going to"), (r"\bwanna\b", "want to"), (r"\bgotta\b", "got to")]
+
+
+def english(text):
+    """Numbers under 100, "26th" and years such as 1564 in letters, short forms in full ("don't" is "do not"), "organise" as "organize":
+    the models write the same words in both ways. Only to compare, the saved text does not change."""
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text.lower().replace("’", "'")).replace("%", " percent")
+    text = re.sub(r"(?<![\d.])\d{1,2}(?![\d.]*\d|\w)", lambda m: number(int(m[0])), text)
+    text = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", lambda m: ordinal(int(m[1])), text)
+    text = re.sub(r"(?<![\d.])(1[1-9])([1-9]\d)(?![\d.]*\d|\w)", lambda m: f"{number(int(m[1]))} {number(int(m[2]))}", text)
+    for short, full in SHORT:
+        text = re.sub(short, full, text)
+    return text
+
+
+def number(n):
+    return ONES[n] if n < 20 else TENS[n // 10 - 2] + (f" {ONES[n % 10]}" if n % 10 else "")
+
+
+def ordinal(n):
+    start, _, last = number(n).rpartition(" ")
+    last = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}.get(last) or re.sub("y$", "ie", last) + "th"
+    return f"{start} {last}".strip()
+
+
+def plain(text, lang="fr"):
     """What is compared: no capitals, punctuation, apostrophes, hesitations, or groups of 1 to 3 words said twice. The saved text keeps them."""
     from cad.lab import words
     out = []
-    for w in " ".join(words(text, "fr")).replace("'", " ").split():
+    for w in " ".join(words(english(text) if lang == "en" else text, lang)).replace("'", " ").split():
         out.append(w)
         for n in (1, 2, 3):
             if len(out) >= 2 * n and out[-n:] == out[-2 * n:-n]:
@@ -158,19 +189,21 @@ def plain(text):
     return out
 
 
-def decide(whisper, cohere, gigaam):
+def decide(whisper, cohere, gigaam, lang="fr"):
     """(kept, text, why): two models agree on the clip, or on each of its words (D118). Cohere's text comes first (D119): it writes the hesitations and the punctuation."""
-    if not plain(cohere):
+    w, c = plain(whisper, lang), plain(cohere, lang)
+    if not c:
         return False, None, "nothing heard"
-    if plain(cohere) == plain(whisper):
+    if c == w:
         return True, cohere, "cohere = whisper"
     if gigaam is None:
         return None, None, "gigaam decides"
-    if plain(gigaam) == plain(cohere):
+    g = plain(gigaam, lang)
+    if g == c:
         return True, cohere, "gigaam = cohere"
-    if plain(gigaam) == plain(whisper):
-        return against_cohere(whisper, cohere)
-    if each_word(plain(whisper), plain(cohere), plain(gigaam)):
+    if g == w:      # English has no list of small words yet: it must come from the user's listening, as in French
+        return against_cohere(whisper, cohere) if lang == "fr" else (True, whisper, "gigaam = whisper")
+    if each_word(w, c, g):
         return True, cohere, "word by word"
     return False, None, "all different"
 
@@ -179,7 +212,7 @@ SMALL = r"\b(?:eh bien|d accord|enfin|bah|ben|quoi|ouais|voilà|alors)\b"
 
 
 def against_cohere(whisper, cohere):
-    """Whisper and GigaAM agree against Cohere (D119). They often leave out small spoken words, and add "ne"."""
+    """Whisper and GigaAM agree against Cohere, in French (D119). They often leave out small spoken words, and add "ne"."""
     from cad.lab import found
     w, c = plain(whisper), plain(cohere)
     small = lambda text: re.sub(SMALL, " ", text).split()
@@ -198,7 +231,7 @@ def each_word(whisper, cohere, gigaam):
     return len(found(cohere, whisper) | found(cohere, gigaam)) == len(cohere) and len(found(both, cohere)) == len(both)
 
 
-def transcribe(root, work, name, gguf, clips, threads, *options):
+def transcribe(root, work, name, gguf, clips, threads, lang, *options):
     """The texts of one model. transcribe.cpp writes one line per clip as it goes, so a stop loses one clip at most."""
     global model
     out, failed = work / f"{name}.jsonl", 0
@@ -217,7 +250,7 @@ def transcribe(root, work, name, gguf, clips, threads, *options):
             continue
         write(work / "list.txt", "".join(f"{work / 'wav' / c}.wav\n" for c in left))
         with out.open("a") as f, (work / f"{name}.log").open("w") as log:
-            model = subprocess.Popen([root / "bin/transcribe-cli", "-q", "-m", root / "models" / gguf, "-l", "fr", *options, "--timestamps", "none",
+            model = subprocess.Popen([root / "bin/transcribe-cli", "-q", "-m", root / "models" / gguf, "-l", lang, *options, "--timestamps", "none",
                                    "--backend", "cpu", "--threads", str(threads), "--batch", work / "list.txt", "--batch-jsonl"],
                                      stdout=f, stderr=log)
             code = model.wait()
@@ -272,7 +305,7 @@ class Measures:
         return (v / np.linalg.norm(v)).astype(np.float16)
 
 
-def finish(root, job, work, name, clips, heard, second, threads):
+def finish(root, job, work, name, clips, heard, second, threads, lang):
     """Measures every clip, saves the sound of those kept, then the list: a file with a list is finished."""
     import numpy as np, soundfile as sf
     tool, out, prints = Measures(root, threads), [], {}
@@ -284,7 +317,7 @@ def finish(root, job, work, name, clips, heard, second, threads):
         sounds = [sf.read(work / "wav" / f"{c['id']}.wav", dtype="float32")[0] for c in group]
         for c, sound, chance in zip(group, sounds, tool.speech(sounds)):
             texts = {"whisper": c["whisper"], "cohere": heard[c["id"]], "gigaam": second.get(c["id"])}
-            kept, text, why = decide(**texts) if texts["cohere"] is not None else (False, None, "cohere stopped")
+            kept, text, why = decide(**texts, lang=lang) if texts["cohere"] is not None else (False, None, "cohere stopped")
             if kept is None:
                 kept, why = False, "gigaam stopped"
             out.append({**{k: c[k] for k in ("id", "video", "at", "seconds")}, "file": name, "speech": round(float((chance >= 0.5).sum()) * 512 / RATE, 2),
@@ -332,14 +365,16 @@ def run(root, job, a):
     except BlockingIOError:
         raise Stop("this work is already running")
     state = json.loads((job / "state.json").read_text()) if (job / "state.json").exists() else {"active": 0}
-    state |= {"goal": a.hours, "count": a.count, "step": "Starting", "file": None, "disk_low": False}
+    if "goal" in state and state.get("lang", "fr") != a.lang:
+        raise Stop(f"this work is in {state.get('lang', 'fr')}: give another name to the one in {a.lang}")
+    state |= {"lang": a.lang, "goal": a.hours, "count": a.count, "step": "Starting", "file": None, "disk_low": False}
     write(job / "state.json", state)
     if free(root) < FREE_GB + 1:
         raise Stop(f"{free(root):.0f} GB of free disk, {FREE_GB + 1} needed")
     threading.Thread(target=watch, args=(root, job, state), daemon=True).start()
     part, parts = map(int, a.part.split("/"))
     skip = set(Path(a.skip).read_text().split()) if a.skip else set()
-    for f in granary_files(job):
+    for f in granary_files(job, a.lang):
         name = f["name"]
         checked, kept = totals(job)
         left = a.hours * 3600 - (checked if a.count == "checked" else kept)
@@ -364,12 +399,12 @@ def run(root, job, a):
         (work / "granary.parquet").unlink(missing_ok=True)
         clips = json.loads((work / "clips.json").read_text())
         step(f"Cohere, {len(clips)} clips")
-        heard = transcribe(root, work, "cohere", "cohere.gguf", [c["id"] for c in clips], a.threads, "--style", "verbatim")
-        disagree = [c["id"] for c in clips if heard[c["id"]] is not None and decide(c["whisper"], heard[c["id"]], None)[0] is None]
+        heard = transcribe(root, work, "cohere", "cohere.gguf", [c["id"] for c in clips], a.threads, a.lang, "--style", "verbatim")
+        disagree = [c["id"] for c in clips if heard[c["id"]] is not None and decide(c["whisper"], heard[c["id"]], None, a.lang)[0] is None]
         step(f"GigaAM, {len(disagree)} clips")
-        second = transcribe(root, work, "gigaam", "gigaam.gguf", disagree, a.threads)
+        second = transcribe(root, work, "gigaam", "gigaam.gguf", disagree, a.threads, a.lang)
         step("Measures and FLAC")
-        finish(root, job, work, name, clips, heard, second, a.threads)
+        finish(root, job, work, name, clips, heard, second, a.threads, a.lang)
         shutil.rmtree(work)
     checked, kept = totals(job)
     state.update(step="Finished", file=None)
@@ -412,6 +447,7 @@ def main():
     do = p.add_subparsers(dest="do", required=True)
     r = do.add_parser("run")
     r.add_argument("job")
+    r.add_argument("--lang", choices=tuple(FOLDERS), default="fr")
     r.add_argument("--hours", type=float, required=True)
     r.add_argument("--count", choices=("checked", "kept"), default="checked", help="what --hours counts")
     r.add_argument("--part", default="1/1", help="1/2 on one server, 2/2 on the other")
@@ -438,7 +474,7 @@ def main():
             (work / "wav").mkdir()
             sf.write(work / "wav/a.wav", np.zeros(RATE, np.int16), RATE)
             for name in ("cohere", "gigaam"):
-                transcribe(root, work, name, f"{name}.gguf", ["a"], 4)
+                transcribe(root, work, name, f"{name}.gguf", ["a"], 4, "fr")
         tool, second = Measures(root, 4), np.zeros(RATE, np.float32)
         tool.speech([second]), tool.noise(second), tool.fingerprint(second), plain("euh oui")
         return print("Everything starts")

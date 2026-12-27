@@ -6,7 +6,8 @@ from . import store
 from .lab import HESITATIONS, words
 
 FOLDER = store.HOME / "training/data"               # one folder per work, copied from the server: lists/ and voices/
-VALIDATION = store.HOME / "training/validation.txt"  # texts of FLEURS, dev part
+# Texts of FLEURS, dev part, and the file where the statistics are saved
+LANGUAGES = {"fr": (store.HOME / "training/validation.txt", "dataset_stats.json"), "en": (store.HOME / "training/validation-en.txt", "dataset_stats-en.json")}
 APPS = store.REPO / "training/data/apps.txt"
 PER_VIDEO = 120                                      # seconds, over all servers together
 SAME_VOICE = 0.55                                    # two clips closer than this: same person. Rough
@@ -15,6 +16,17 @@ GROUPS = {   # name: (value of a clip, [(group, below)]). Starting limits, to ad
     "Length": (lambda c: c["seconds"], [("under 3 s", 3), ("3 to 10 s", 10), ("over 10 s", 1e9)]),
     "Speed": (lambda c: len(c["text"].split()) / c["speech"] if c["speech"] >= 1 and c["text"] else None,
               [("slow", 2.5), ("normal", 5), ("fast", 1e9)])}
+
+
+def by_language(folders):
+    """The works of each language, which are never described together. The names of the lists begin with it: fr000-00000000.jsonl"""
+    found = {}
+    for f in folders:
+        langs = {path.name[:2] for path in (f / "lists").glob("*.jsonl")}
+        if len(langs) != 1 or not langs <= set(LANGUAGES):
+            raise store.Problem(f"{f}: one language expected, found {', '.join(sorted(langs)) or 'no finished list'}")
+        found.setdefault(langs.pop(), []).append(f)
+    return dict(sorted(found.items(), reverse=True))
 
 
 def read(folders):
@@ -71,7 +83,7 @@ def actions(texts, apps):
     return [json.loads(line).get("action") for line in done.stdout.splitlines()]
 
 
-def describe(clips, prints, validation, apps, act=actions):
+def describe(clips, prints, validation, apps, act=actions, lang="fr"):
     seconds = lambda some: sum(c["seconds"] for c in some)
     share = lambda part, whole: seconds(part) / seconds(whole) if whole else None
     kept = [c for c in clips if c["kept"]]
@@ -93,9 +105,9 @@ def describe(clips, prints, validation, apps, act=actions):
         if name != "Speed":     # a rejected clip has no text
             s["rejected"][name] = {g: 1 - share([c for c in some if c["kept"]], some) for g, _ in limits
                                    if (some := [c for c in clips if group(name, c) == g])}
-    texts = [words(c["text"], "fr") for c in kept]
+    texts = [words(c["text"], lang) for c in kept]
     known = {w for t in texts for w in t}
-    asked = [w for line in validation for w in words(line, "fr")]
+    asked = [w for line in validation for w in words(line, lang)]
     hesitates = [bool(HESITATIONS & set(re.findall(r"\w+", c["text"].lower()))) or any(a == b for a, b in zip(t, t[1:])) for c, t in zip(kept, texts)]
     s |= {"different_words": len(known), "validation_words_seen": sum(w in known for w in asked) / len(asked) if asked else None,
           "hesitations": sum(hesitates) / len(kept)}
@@ -106,7 +118,7 @@ def describe(clips, prints, validation, apps, act=actions):
 
 
 def alerts(s):
-    """The limits of step3.md. Those on commands are for the generated voices, not for ordinary French."""
+    """The limits of step3.md. Those on commands are for the generated voices, not for ordinary speech."""
     g, found = s["groups"], []
     add = lambda bad, text: found.append(text) if bad else None
     add(s["biggest_videos"] > 0.05, f"The 10 biggest videos are {s['biggest_videos']:.0%} of the hours, 5% at most")
@@ -122,9 +134,10 @@ def alerts(s):
     return found
 
 
-def report(folders):
+def report(lang, folders):
+    validation, stats = LANGUAGES[lang]
     clips, prints, removed = read(folders)
     apps = [a for a in APPS.read_text().splitlines() if a and not a.startswith("#")]
-    s = describe(clips, prints, VALIDATION.read_text().splitlines() if VALIDATION.exists() else [], apps) | {"removed": removed}
-    store.save(folders[0].parent / "dataset_stats.json", s)
+    s = describe(clips, prints, validation.read_text().splitlines() if validation.exists() else [], apps, lang=lang) | {"removed": removed}
+    store.save(folders[0].parent / stats, s)
     return s

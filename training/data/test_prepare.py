@@ -1,5 +1,5 @@
 """uv run python -m unittest training/data/test_prepare.py"""
-import json, sys, tempfile, unittest
+import argparse, json, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import prepare
@@ -46,6 +46,27 @@ class Prepare(unittest.TestCase):
         self.assertEqual(decide("mon bonheur", "ma bonne heure"), (True, "mon bonheur", "gigaam = whisper"))
         self.assertEqual(decide("il pleut", "bah il neige")[1], "il pleut")
 
+    def test_english(self):
+        plain = lambda text: prepare.plain(text, "en")
+        for one, other in (("Set 12 timers", "set twelve timers"), ("I don't know, it's 25%", "I do not know. It is twenty-five percent"), ("You can't", "you cannot"),
+                           ("We're gonna go", "we are going to go"), ("Um, I'll come", "I will come"), ("1,000 people", "1000 people"),
+                           ("the 26th, the 20th", "the twenty-sixth, the twentieth"), ("in 1564", "in fifteen sixty-four"), ("They organised it", "they organized it")):
+            self.assertEqual(plain(one), plain(other))
+        for one, other in (("I can do it", "I can't do it"), ("in 1990", "in 90"), ("John's car", "John is car"), ("5 cars", "15 cars"), ("1.5", "one five")):
+            self.assertNotEqual(plain(one), plain(other))
+        decide = lambda *texts: prepare.decide(*texts, "en")
+        self.assertEqual(decide("I don't have 5", "I do not have five", None), (True, "I do not have five", "cohere = whisper"))
+        self.assertEqual(decide("It works", "Well it works", "it works"), (True, "It works", "gigaam = whisper"))      # no list of small words yet
+
+    def test_a_work_keeps_its_language(self):
+        with tempfile.TemporaryDirectory() as folder:
+            job = Path(folder) / "data/x"
+            job.mkdir(parents=True)
+            for state in ({"active": 9, "goal": 1}, {"active": 0, "goal": 1, "lang": "fr"}):      # the first French works did not save it
+                (job / "state.json").write_text(json.dumps(state))
+                with self.assertRaisesRegex(prepare.Stop, "in fr"):
+                    prepare.run(Path(folder), job, argparse.Namespace(lang="en"))
+
     def test_choose_is_stable_and_limited(self):
         rows = [{"utt_id": f"{v}-{i}", "original_audio_id": v, "duration": 30} for v in "abc" for i in range(20)]
         chosen = prepare.choose(rows, 120, 330)
@@ -69,6 +90,17 @@ class Data(unittest.TestCase):
             clips, _, removed = data.read([Path(folder) / "one", Path(folder) / "two"])
             self.assertEqual(len(clips), 2)
             self.assertEqual(removed, {"twice": 1, "over the limit per video": 1})
+
+    def test_languages_apart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, files in (("a", ["fr000-0"]), ("b", ["en000-0", "en100-0"]), ("c", ["fr100-0"]), ("mixed", ["fr000-0", "en000-0"])):
+                (root / name / "lists").mkdir(parents=True)
+                for f in files:
+                    (root / name / f"lists/{f}.jsonl").write_text("")
+            self.assertEqual(data.by_language([root / "a", root / "b", root / "c"]), {"fr": [root / "a", root / "c"], "en": [root / "b"]})
+            with self.assertRaises(data.store.Problem):
+                data.by_language([root / "mixed"])
 
     def test_describe(self):
         clips = [clip(i) for i in range(300)] + [clip(i, background=2.0, kept=False, text=None, why="all different") for i in range(300, 400)]

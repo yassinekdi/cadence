@@ -2,6 +2,7 @@
 # Runs prepare.py on a server, in one container that needs no connection (D115). Everything is in /root/cadence.
 #   server.sh install                    builds transcribe.cpp for this processor, installs Python packages, downloads the models
 #   server.sh start sample --hours 1 --minutes-per-file 30      the same command goes on after a stop
+#   server.sh start english --lang en --hours 1 --minutes-per-file 30     English
 #   server.sh status sample | log | stop
 # The code comes from the user's computer, from the root of the repo:
 #   tar c training/data cad/__init__.py cad/lab.py cad/speech.py cad/store.py | ssh SERVER 'mkdir -p /root/cadence/code && tar x -C /root/cadence/code'
@@ -61,5 +62,5 @@ status)
     ;;
 log) docker logs --tail 40 cadence-data ;;
 stop) docker stop cadence-data > /dev/null; echo "Stopped. The same start command goes on." ;;
-*) sed -n '2,9p' "$0"; exit 1 ;;
+*) sed -n '2,10p' "$0"; exit 1 ;;
 esac

@@ -16,7 +16,7 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 - Everything we add stays in one new folder, `/root/cadence`, so that it can be removed in one go. Nothing outside it is deleted or changed, and no general Docker cleanup is run. Only files we downloaded there ourselves are deleted
 - The processing runs in a container with the 4 cores and 3 GB of memory, and stops if less than 20 GB of disk are free. The user allows up to 7 GB, but Maystro uses 4 of the 7.6 GB: more would mean pausing it, which is not needed so far
 - **It runs without us (D115):** `docker run -d --restart unless-stopped`, low priority, log and progress written in `/root/cadence`. It restarts alone after an error or a reboot of the server, where it stopped. Once finished, the container only sleeps. Tested during the first hour of data by closing the SSH connection, then by stopping our container
-- **Second server (D116):** may share the 100 h, not the 1 h sample. One takes the odd files, the other the even ones (`--part 1/2`, `--part 2/2`). `cad data` merges both lists
+- **Second server:** `nutristory` prepares the ordinary English, in parallel (D121), with the same rules and limits as `maystro` (D122). `maystro` does the French alone (D120). Two servers can also share the same work (D116): `--part 1/2` and `--part 2/2`, then `cad data` merges both lists
 - The data is processed in small parts (files of YODAS v3 are about 8.5 GB): keep the good clips in FLAC, delete the original, go on. About 10 GB for the trial and 40 GB for the full run (estimate)
 - The data server sends the data to the GPU, which never gets a key to the server. The best checkpoints are copied to the user's computer and checked before the GPU machine is deleted
 
@@ -95,6 +95,8 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 - **Time on `maystro`:** 19 minutes per hour checked, measured on the sample. So about 2.4 days for the 100 h kept of the trial (D120, estimate)
 - **Limit of 2 minutes per video:** about 970 h can be checked in all (estimate from 2 files), so about 530 h kept at 55%, just over the 500 h of the full run, and under it at 50%. 3 minutes per video would give a margin: to decide before the full run. 2 is enough for the trial
 - **GigaAM decides word by word (D118):** on the same 8 minutes, 50% of the hours are kept instead of 37%, and 65% of the hours in clips over 10 s are still dropped instead of 81%. On the user's 40 clips: 88% kept instead of 80%, 80% of them fully right instead of 78%. The texts are compared without punctuation, apostrophes, "euh" and groups of 1 to 3 words said twice. The clips to listen to after the sample include some of these
+- **English (D121):** `prepare.py run <name> --lang en`, from `en000` and `en100` (999 files, 588 GB, only `asr_only`). French stays the default. A work keeps its language, and `cad data` shows each language apart. Texts are compared with short forms in full ("don't"), numbers in letters and one spelling ("organise"). No list of small spoken words yet: it must come from the user's listening
+- **English tested on the user's computer on 2026-12-28:** on the user's 20 clips (10 sentences, noisy and quiet), 90% are kept and 94% of those are fully right; Cohere alone has 75% fully right. On 30 minutes of public sound, 66% of the hours are kept (52% in clips over 10 s). Small samples: a first idea only
 - **Actions and app names** are counted on the user's computer by `cad data`, not on the server: no Java needed there
 
 ## 4. Trial (at most $10)
