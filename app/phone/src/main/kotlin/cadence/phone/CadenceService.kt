@@ -2,9 +2,12 @@ package cadence.phone
 
 import android.Manifest.permission.RECORD_AUDIO
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
 import android.content.*
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.graphics.Path
 import android.util.Log
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import cadence.rules.*
@@ -51,6 +54,15 @@ class CadenceService : AccessibilityService() {
         return OnScreen(root.packageName?.toString(), secret(root))
     }
 
+    /** As a finger would do it, so that it works in every app. Away from the bubble, which would catch the finger. */
+    private fun scroll(down: Boolean) {
+        val screen = getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val x = screen.width() * if (display?.onTheLeft == true) 0.7f else 0.3f
+        val low = screen.height() * 0.7f; val high = screen.height() * 0.3f
+        val path = Path().apply { moveTo(x, if (down) low else high); lineTo(x, if (down) high else low) }
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 250)).build(), null, null)
+    }
+
     /** On the listening thread. "stop" is handled by the listener. */
     private fun run(step: Step) {
         val answer = step.answer
@@ -58,6 +70,8 @@ class CadenceService : AccessibilityService() {
             "open_app" -> try { apps.open(answer.app!!) } catch (e: Exception) { Log.e("Cadence", "Could not open the app", e) }
             "go_back" -> performGlobalAction(GLOBAL_ACTION_BACK)
             "go_home" -> performGlobalAction(GLOBAL_ACTION_HOME)
+            "scroll_down" -> scroll(down = true)
+            "scroll_up" -> scroll(down = false)
         }
         if (answer.reason == "app_not_found") {
             val french = Tiny.LANGUAGES[step.language] == "fr"

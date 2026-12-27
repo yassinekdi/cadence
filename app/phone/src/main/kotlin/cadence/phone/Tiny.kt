@@ -28,6 +28,7 @@ class Tiny(context: Context) {
 
     private val models: List<Long>
     private var sessions = emptyList<Long>()
+    private var level = Level()
     var texts = LANGUAGES.map { Text() }; private set
 
     init {
@@ -45,6 +46,7 @@ class Tiny(context: Context) {
     fun start() {
         sessions = LANGUAGES.indices.map { open(models[it], LANGUAGES[it]) }
         texts = LANGUAGES.map { Text() }
+        level = Level()
     }
 
     fun stop() { sessions.forEach(::close); sessions = emptyList() }
@@ -52,6 +54,7 @@ class Tiny(context: Context) {
     /** [time]: seconds of audio so far, this piece included. True if a text changed. */
     fun feed(audio: FloatArray, time: Double): Boolean {
         var changed = false
+        level.hear(audio)
         sessions.forEachIndexed { i, session ->
             val text = texts[i]
             val before = text.words.map { it.text }
@@ -71,7 +74,24 @@ class Tiny(context: Context) {
         return changed
     }
 
-    fun heard(time: Double) = texts.map { t -> Heard(t.words.map { it.text }, time - t.spoke >= Sentence.PAUSE) }
+    /** TinyASR writes every 0.64 s while someone talks (D81), so 0.5 s without a new text is a pause only if it got quieter. */
+    fun heard(time: Double) = texts.map { t ->
+        val still = time - t.spoke
+        Heard(t.words.map { it.text }, still >= LONG_PAUSE || still >= Sentence.PAUSE && level.quiet)
+    }
+
+    /** Compares the last 0.3 s with the loudest sound of the last seconds. */
+    private class Level {
+        private var now = 0f
+        private var loudest = 0f
+        val quiet get() = now < loudest / 16   // 12 dB
+        fun hear(audio: FloatArray) {
+            var power = 0f
+            for (a in audio) power += a * a
+            now += (power / audio.size - now) * 0.12f      // 20 ms pieces: mostly the last 0.3 s
+            loudest = maxOf(loudest * 0.995f, now)         // halves in about 3 s
+        }
+    }
 
     private fun words(a: JSONArray) = (0 until a.length()).flatMap { i ->
         val word = a.getJSONObject(i)
@@ -80,6 +100,8 @@ class Tiny(context: Context) {
 
     companion object {
         val LANGUAGES = listOf("fr", "en")
+        /** Seconds without a new text that are a pause even with noise around. */
+        const val LONG_PAUSE = 0.8
         init { System.loadLibrary("tiny") }
         @JvmStatic private external fun pin(): Int
         @JvmStatic private external fun load(model: String, vad: String, threads: Int): Long

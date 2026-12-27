@@ -35,7 +35,7 @@ JNIEXPORT jlong JNICALL Java_cadence_phone_Tiny_load(JNIEnv *env, jclass c, jstr
 
 JNIEXPORT jlong JNICALL Java_cadence_phone_Tiny_open(JNIEnv *env, jclass c, jlong models, jstring lang) {
     char err[500] = "";
-    tinyasr_session *s = tinyasr_session_new((void *) models, (*env)->GetStringUTFChars(env, lang, 0), 0, 0, 0, err, sizeof err);
+    tinyasr_session *s = tinyasr_session_new((void *) models, (*env)->GetStringUTFChars(env, lang, 0), 0, 0, 1 /* low_cpu (D81) */, err, sizeof err);
     if (!s) (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/RuntimeException"), err);
     return (jlong) s;
 }

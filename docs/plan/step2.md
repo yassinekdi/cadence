@@ -88,7 +88,16 @@ Built on the emulator, then tried by the user on the phone.
 - Commands said after other talk were ignored, close names were not found, and listening stopped during repeated tries. Fixed in D77 to D79. On the saved texts, every command that ran before still runs, and 9 more do
 - The phone fell up to 7.5 s behind during long talk, because the rules read everything again for each app at each word. On the same recording, it is now about 0.4 s late. TinyASR alone still takes 86% of the time during continuous talk, so there is little margin
 - From the end of the word to the action, before these fixes: 502 ms for half of the 13 commands with a usable time. The 300 ms target (D45) is not reached
-- Left: longer use of the new version by the user, then the delays again, and the targets (D45)
+
+**Second test on the Pixel 6a (2026-12-27):**
+
+- During 32 s of non-stop talk, TinyASR used all the computing time and fell 3.6 s behind. In low CPU mode (D81): 0.3 to 1 s behind, about 65% of the time
+- The user's session on that version (44 s): 0.65 s behind at most, but about 2 s from the end of the word to the action for half of the commands, and 1 of 9 under 300 ms. The time of a word is an estimate. Most of the wait seems to be TinyASR writing the right word late. Whether low CPU mode makes it worse is not known
+- In talk, TinyASR can stick a command to other people's words ("Non, tu peux ouvre Telegram"): nothing runs
+
+**The three models on the user's 30 noisy recordings, on the computer:** TinyASR and GigaAM both find 113 words of 145, Nemotron 79. Whole sentences right: 13, 17 and 4. GigaAM mostly ignores the people talking behind, TinyASR writes them down. Giving TinyASR the app names did not help.
+
+- Left: the Lab (D84), then the delays, the choice of the speech model on the user's voice, and the targets (D45)
 - Then: sort the saved sentences (Q12) and split them between test and training (D75)
 
 **Done when:** the user has tried it, the delay is measured, and we know how to handle words that change.

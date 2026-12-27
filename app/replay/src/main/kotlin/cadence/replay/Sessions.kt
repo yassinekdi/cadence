@@ -11,7 +11,7 @@ fun main(files: Array<String>) {
         val lines = File(file).readLines().map(::JSONObject)
         val names = lines[0].getJSONObject("apps")
         val apps = names.keySet().map { name -> App(name, names.getJSONArray(name).map(Any::toString)) }
-        val sentence = Sentence(setOf("open_app", "go_back", "go_home", "stop"))
+        val sentence = Sentence(setOf("open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"))
         println("## ${File(file).nameWithoutExtension}")
         val events = lines.filter { it.getString("type") in setOf("text", "over") }
         for ((i, event) in events.withIndex()) {

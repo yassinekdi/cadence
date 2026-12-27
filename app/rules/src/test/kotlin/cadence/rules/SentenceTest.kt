@@ -6,7 +6,7 @@ class SentenceTest {
     private val apps = listOf(App("Maps", listOf("Google Maps")), App("Google", emptyList()), App("Messages", emptyList()),
         App("Telegram", emptyList()), App("Chrome", emptyList()), App("Appareil photo", listOf("Camera")),
         App("Gmail", emptyList()), App("Yahoo\u00a0Mail", emptyList()), App("Drive", emptyList()))
-    private val sentence = Sentence(setOf("open_app", "go_back", "go_home", "stop"))
+    private val sentence = Sentence(setOf("open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"))
 
     /** What runs when this is heard: "app" for an app, "?name" when it is not found, otherwise the action. */
     private fun hear(fr: String, en: String = "", paused: Boolean = false) = sentence.hear(listOf(fr, en).map {
@@ -23,6 +23,16 @@ class SentenceTest {
         assertEquals(listOf("Drive"), hear("Il fait beau. Ouvre Drive."))
         assertEquals(listOf("go_back"), hear("Il fait beau. Ouvre Drive. Oui, je crois. Retour."))
         assertEquals(emptyList(), hear("Il fait beau. Ouvre Drive. Oui, je crois. Retour. Ah."))
+    }
+    @Test fun `a command after a comma`() = assertEquals(listOf("Drive"), hear("Donc 24 heures, Ouvre Drive."))
+    @Test fun `scrolling`() {
+        assertEquals(listOf("scroll_down"), hear("Descends."))
+        assertEquals(listOf("scroll_down"), hear("Descends. Descends."))
+        sentence.end()
+        assertEquals(emptyList(), hear("Remonte"))
+        assertEquals(listOf("scroll_up"), hear("Remonte", paused = true))
+        sentence.end()
+        assertEquals(listOf("scroll_down"), hear("", "Scroll down."))
     }
     @Test fun `a full stop inside a command does not cut it`() = assertEquals(listOf("Maps"), hear("Ouvre. Maps"))
     @Test fun `stop always stops`() {

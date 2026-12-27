@@ -84,6 +84,10 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D78 | 2026-12-27 | When no app has the name heard, the app with a close enough name opens, if no other one is close, or if only the first word was said ("Yahoo" for "Yahoo Mail"). Only for opening apps, never for calls or messages | TinyASR writes "Yahou" or "J-mail". Opening the wrong app is undone with "retour" | Active |
 | D79 | 2026-12-27 | A started command restarts the 15 seconds (D26) even if it is missed, and listening does not end in the middle of a sentence, for 10 s more at most. Other talk still does not extend it (D27) | On the Pixel, it stopped while the user was repeating a missed command | Active |
 | D80 | 2026-12-27 | The bubble can be moved by dragging it, and stays where it is dropped. Refines D25 | Asked by the user: it can hide part of an app | Active |
+| D81 | 2026-12-27 | TinyASR runs in its low CPU mode, **as a test**: it listens again to the whole sentence about half as often. Kept or removed after the Lab has measured it (D84) | On the Pixel, it used all the computing time while people talked, and "Ouvre Telegram" ran 5.5 s late. Now the phone keeps up, but the right word may be written later | Active |
+| D82 | 2026-12-27 | A command after a comma also runs without a silence before it. Extends D77 | "Donc 24 heures, Ouvre Drive" was ignored | Active |
+| D83 | 2026-12-27 | Scrolling is added to the small app now, instead of stage 4 | Asked by the user during the Pixel test | Active |
+| D84 | 2026-12-27 | Next step, before improving v0 further: a "Lab", a command in the terminal that runs the same tests on each version and shows quality, delays and computing side by side, with the history | Changes were judged on one or two runs with throwaway scripts, and low CPU mode was recommended too early | Active |
 
 ## Open
 
@@ -92,8 +96,10 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | Q4 | Which base model to fine-tune, between 270M and 0.6B | Step 3 |
 | Q5 | Going from audio directly to action, without a text stage | After step 3 |
 | Q8 | Guided setup and practice for new users | Before sharing the app with anyone else |
-| Q9 | How each result records what produced it (code, test set, model, device), and how heavy files are listed in git | First benchmark, first model file |
+| Q9 | How each result records what produced it (code, test set, model, device), and how heavy files are listed in git | The Lab (D84), first model file |
 | Q10 | One download with the models included, or a small app that fetches them at first launch | Before sharing the app with anyone else |
 | Q11 | iOS: what Cadence could do there, since iOS does not let an app control other apps | After v0 |
 | Q12 | How the saved sentences (D74) are sorted: proposal, listen again with the models already on the computer (TinyASR on the whole recording, GigaAM, Nemotron), and show only the doubtful ones. How names are replaced before the text enters git (D36) | Once there are real sentences |
 | Q13 | Sending saved data from other people's phones: how, and what they see before. The user leans towards sending everything, without filtering | Before sharing the app with anyone else |
+| Q14 | How to stop other people's voices from being taken as commands, or stuck to the user's words: recognize the user's voice, or another speech model. Loudness alone is not enough | With the Lab |
+| Q15 | Whether to pause the model of the wrong language once the language is clear: about half the computing | With the Lab |

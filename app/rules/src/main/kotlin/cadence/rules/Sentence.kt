@@ -84,9 +84,9 @@ class Sentence(private val supported: Set<String>) {
         return steps
     }
 
-    /** Cut where a sentence ends and a command starts: "Il pleut. Ouvre Drive." (D77). "Ouvre. Maps" stays in one piece. */
+    /** Cut where a command starts after a full stop or a comma: "Il pleut, ouvre Drive." (D77, D82). "Ouvre. Maps" stays in one piece. */
     private fun parts(words: List<String>): List<IntRange> {
-        val starts = words.indices.filter { it == 0 || words[it - 1].last() in ".!?" && startsCommand(words[it]) }
+        val starts = words.indices.filter { it == 0 || words[it - 1].last() in ".!?," && startsCommand(words[it]) }
         return starts.mapIndexed { i, start -> start until (starts.getOrNull(i + 1) ?: words.size) }
     }
 

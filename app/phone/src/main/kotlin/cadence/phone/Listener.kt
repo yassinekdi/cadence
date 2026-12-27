@@ -52,7 +52,7 @@ class Listener(private val context: Context, private val apps: Apps, private val
     private class Ran(val step: Step, val recognized: Double, val decided: Double, val acted: Double)
 
     private fun listen(source: Source) {
-        val sentence = Sentence(setOf("open_app", "go_back", "go_home", "stop"))
+        val sentence = Sentence(setOf("open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"))
         val piece = FloatArray(PIECE)
         val ran = mutableListOf<Ran>()
         var samples = 0L

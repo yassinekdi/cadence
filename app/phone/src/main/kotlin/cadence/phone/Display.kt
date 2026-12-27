@@ -48,6 +48,8 @@ class Display(private val context: Context, tapped: () -> Unit) {
             PixelFormat.TRANSLUCENT).apply { gravity = where; layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             if (view === glow) fitInsetsTypes = 0 })
 
+    val onTheLeft get() = (bubble.layoutParams as WindowManager.LayoutParams).x > windows.currentWindowMetrics.bounds.width() / 2
+
     fun listening(on: Boolean) {
         bubble.background = shape(if (on) accent else Color.argb(170, 60, 60, 66), 28)
         bubble.contentDescription = context.getString(if (on) R.string.stop else R.string.start)

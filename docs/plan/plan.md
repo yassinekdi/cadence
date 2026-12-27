@@ -71,4 +71,4 @@ Improve timing (act earlier) and robustness (noise, hesitations, corrections). C
 
 ## Next
 
-Step 1 is finished. Step 2, following [step2.md](step2.md): speech speed test in progress, French and English rules written. Next: the small app with three commands.
+Step 1 is finished. Step 2, following [step2.md](step2.md): the small app is used on the Pixel 6a, French and English rules written. Next: the Lab (D84), to measure each change before making it. The quiet recordings of stage 1 are still to do.
