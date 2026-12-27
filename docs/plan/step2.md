@@ -187,7 +187,33 @@ In this order, each change measured with `cad`, on the computer then on the Pixe
 
 The 17 training sessions on the computer, 3 runs: 80% of the commands in normal mode, 77% in low CPU mode, and the action 148 ms earlier. The target is 85%. "Ouvre Reddit" becomes "ouvre beat" or "ouvre vite" on the Pixel: the verb is now heard, not the name.
 
-**Needs:** the user's quiet recordings before point 3.
+**Point 3, tried and not kept (2026-12-27),** on the computer, French, 3 runs. The 17 training sessions (53 commands) and the 20 noisy recordings:
+
+| | Sessions: commands right | Sessions: wrong actions per run | Noisy: wrong actions per run | Action |
+|---|---|---|---|---|
+| No hint (the app now) | 81% | 1 to 3 | 0 | |
+| "ouvre" + each of the 62 apps, strength 0.5 | 82% | 1 to 4 | 0 | 87 ms earlier |
+| Strength 1 | 80% | 2 to 4 | 0 | 153 ms earlier |
+| Strength 1.5 | 82% | 2 to 4 | 0 to 2 | 181 ms earlier |
+| Strength 2.5 | 82% | 6 to 9 | 3 or 4 | 221 ms earlier |
+| Names of the apps alone, strength 1.5 | 79% | 6 or 7 | 0 | 83 ms earlier |
+| Window of 10 s instead of 20 s, 4 s or 2 s before it | 80% | 1 to 3 | not tried: too short | same |
+
+- **Hints:** "Ouvre Reddit" is heard only at strength 2.5, which also opens Claude, Bouygues or Shazam during ordinary talk. From strength 1.5, BoursoBank is always opened, instead of never. The gains at 0.5 are within the difference between two runs
+- **Smaller window:** computing goes from 27% to 25 or 26%, for no gain. One language already solved the delay in long talk
+- Left to try: Android's noise filter and the check of the owner's voice
+
+**The same 30 sentences in a quiet room (2026-12-27),** `cad run --on quiet`, the app now, 3 runs. Noisy: 4 runs. Few commands (7 and 4), so the right words say more:
+
+| | French, noisy | French, quiet | English, noisy | English, quiet |
+|---|---|---|---|---|
+| Right words | 80% | 89% | 79% | 81% |
+| Right commands (of 7 and 4) | 100% | 86% | 75% | 100% |
+| Wrong actions, of those that ran | 0% | 0% | 0% | 0% |
+
+- Noise costs about 9 points of right words in French. The rest is not noise: in a quiet room, the same phrases are misheard in every run. "Ouvre WhatsApp" becomes "ouvre à ta", "mets un minuteur" becomes "mes amis uniteurs", "envoie un message" becomes "on voit un message". The last two are for actions that the app does not have yet
+- Low CPU mode: as many right words and commands, right words 165 ms later in French. D98 holds
+- Hints on these recordings: "ouvre WhatsApp" works only at strength 2.5, in 2 runs of 3, with 5 to 8 wrong actions per run. Same conclusion as above
 
 **Done when:** each change is measured and kept or removed, and we know whether v1 has to start with fine-tuning (D97).
 
