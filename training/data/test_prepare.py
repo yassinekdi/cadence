@@ -34,6 +34,18 @@ class Prepare(unittest.TestCase):
         self.assertFalse(kept("il pleut", "", "il pleut"))
         self.assertFalse(kept("il pleut", "il neige", ""))
 
+    def test_whisper_and_gigaam_against_cohere(self):
+        decide = lambda whisper, cohere: prepare.decide(whisper, cohere, whisper)
+        for less, more in (("Donc du coup, le coût est fort", "Donc du coup, le coût eh bien est fort"), ("Et puis je voulais", "Et puis bah je voulais"),
+                           ("cet objet-là.", "cet objet-là. D'accord ?"), ("on fait des vidéos, de la forge", "on fait euh voilà des vidéos alors de la forge")):
+            self.assertEqual(decide(less, more), (True, more, "cohere + small words"))
+            self.assertEqual(decide(more, less), (True, more, "gigaam = whisper"))      # Cohere misses it: no change
+        for with_ne, without in (("ils ne connaissaient pas", "ils connaissaient pas"), ("ce n'est pas bon", "c'est pas bon"), ("il n'y a pas", "bah il y a pas")):
+            self.assertEqual(decide(with_ne, without), (False, None, "only ne differs"))
+            self.assertEqual(decide(without, with_ne)[0], False)
+        self.assertEqual(decide("mon bonheur", "ma bonne heure"), (True, "mon bonheur", "gigaam = whisper"))
+        self.assertEqual(decide("il pleut", "bah il neige")[1], "il pleut")
+
     def test_choose_is_stable_and_limited(self):
         rows = [{"utt_id": f"{v}-{i}", "original_audio_id": v, "duration": 30} for v in "abc" for i in range(20)]
         chosen = prepare.choose(rows, 120, 330)

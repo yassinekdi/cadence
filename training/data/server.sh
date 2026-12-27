@@ -44,12 +44,15 @@ install)
         ${PREPARE[*]} check"
     ;;
 start)
-    shift; room
+    shift
     # One work at a time: the finished or stopped container of ours is replaced, its data stays in the folder
-    [ -z "$(docker ps -q -f name='^cadence-data$')" ] || { echo "Already running"; exit 1; }
-    docker rm cadence-data > /dev/null 2>&1 || true
-    docker run -d --init --name cadence-data --restart on-failure:5 "${LIMITS[@]}" --log-opt max-size=10m -v "$HOME_":/cadence "$IMAGE" \
-        nice -n 19 "${PREPARE[@]}" run "$@" > /dev/null
+    if docker top cadence-data -eo pid,comm 2> /dev/null | grep -q python; then echo "Already running"; exit 1; fi
+    room
+    docker rm -f cadence-data > /dev/null 2>&1 || true
+    # Starts again after an error (1 minute later) or a reboot. Once finished it only sleeps, so that Docker does not start it over.
+    # TINI_KILL_PROCESS_GROUP: "stop" reaches the script and the model, not only the shell
+    docker run -d --init --name cadence-data --restart unless-stopped -e TINI_KILL_PROCESS_GROUP=1 "${LIMITS[@]}" --log-opt max-size=10m -v "$HOME_":/cadence "$IMAGE" \
+        nice -n 19 bash -c '"$@" && exec sleep infinity; sleep 60; exit 1' cadence "${PREPARE[@]}" run "$@" > /dev/null
     echo "Started. You can close the connection."
     ;;
 status)

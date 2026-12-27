@@ -159,7 +159,7 @@ def plain(text):
 
 
 def decide(whisper, cohere, gigaam):
-    """(kept, text, why): two models agree on the clip, or on each of its words (D118). Cohere's text comes first: it writes the hesitations and the punctuation."""
+    """(kept, text, why): two models agree on the clip, or on each of its words (D118). Cohere's text comes first (D119): it writes the hesitations and the punctuation."""
     if not plain(cohere):
         return False, None, "nothing heard"
     if plain(cohere) == plain(whisper):
@@ -169,10 +169,26 @@ def decide(whisper, cohere, gigaam):
     if plain(gigaam) == plain(cohere):
         return True, cohere, "gigaam = cohere"
     if plain(gigaam) == plain(whisper):
-        return True, whisper, "gigaam = whisper"
+        return against_cohere(whisper, cohere)
     if each_word(plain(whisper), plain(cohere), plain(gigaam)):
         return True, cohere, "word by word"
     return False, None, "all different"
+
+
+SMALL = r"\b(?:eh bien|d accord|enfin|bah|ben|quoi|ouais|voilà|alors)\b"
+
+
+def against_cohere(whisper, cohere):
+    """Whisper and GigaAM agree against Cohere (D119). They often leave out small spoken words, and add "ne"."""
+    from cad.lab import found
+    w, c = plain(whisper), plain(cohere)
+    small = lambda text: re.sub(SMALL, " ", text).split()
+    without_ne = lambda text: re.sub(r"\b(?:ne|n)\b", " ", re.sub(r"\b([cj])e n\b", r"\1", text))    # "ce n'est" is "c'est"
+    if len(found(w, c)) == len(w) and small(" ".join(w)) == small(" ".join(c)):
+        return True, cohere, "cohere + small words"
+    if small(without_ne(" ".join(w))) == small(without_ne(" ".join(c))) and small(" ".join(w)) != small(" ".join(c)):
+        return False, None, "only ne differs"
+    return True, whisper, "gigaam = whisper"
 
 
 def each_word(whisper, cohere, gigaam):
@@ -366,7 +382,7 @@ def status(root, job):
         raise SystemExit(f"Nothing called {job.name} here")
     s = json.loads((job / "state.json").read_text())
     checked, kept = totals(job)
-    with (job / "lock").open("r+") as lock:
+    with (job / "lock").open() as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             running = False
