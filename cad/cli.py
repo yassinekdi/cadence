@@ -1,0 +1,221 @@
+"""The cad command: what is shown in the terminal."""
+from datetime import datetime
+from statistics import median
+from typing import Annotated
+import typer
+from rich import box
+from rich.columns import Columns
+from rich.console import Console, Group
+from rich.panel import Panel
+from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
+from rich.table import Table
+from rich.text import Text
+from . import lab, store
+
+MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
+screen = Console(highlight=False)
+app = typer.Typer(add_completion=False, rich_markup_mode="rich", context_settings={"help_option_names": ["-h", "--help"]},
+                  help="[bold cyan]cad[/] · the Cadence Lab: measures each version the same way")
+
+
+def fail(problem):
+    screen.print(Panel(Text(str(problem)), title="Not possible", border_style=BAD, box=box.ROUNDED, expand=False))
+    raise typer.Exit(1)
+
+
+def table(*columns, title=None):
+    t = Table(title=title, title_style="bold", title_justify="left", box=box.SIMPLE_HEAD, header_style=MAIN, pad_edge=False)
+    for name, justify in columns:
+        t.add_column(name, justify=justify)
+    return t
+
+
+def average(values):
+    return sum(values) / len(values)
+
+
+def spread(values):
+    """The average, and the lowest and highest run when they differ."""
+    text = f"{average(values):.1f}".removesuffix(".0")
+    return text if min(values) == max(values) else f"{text} [{SOFT}]({min(values)}-{max(values)})[/]"
+
+
+def seconds(value):
+    return "-" if value is None else f"{value:.2f} s"
+
+
+def said(value):
+    return {True: "on", False: "off", None: "-"}[value] if value is None or isinstance(value, bool) else ", ".join(value) if isinstance(value, list) else str(value)
+
+
+def difference(runs):
+    """How much later on average, not the median: many words come at the same time, a few much later. Coloured only if every run agrees."""
+    runs = [r for r in runs if r]
+    if not runs:
+        return f"[{SOFT}]nothing to compare[/]"
+    ms = round(average([v for r in runs for v in r]) * 1000)
+    each = [average(r) for r in runs]
+    text = f"{abs(ms)} ms {'later' if ms > 0 else 'earlier'}"
+    if len(runs) > 1 and (all(e > 0 for e in each) or all(e < 0 for e in each)):
+        return f"[{BAD if ms > 0 else GOOD}]{text}[/]"
+    return f"{text} [{SOFT}](not in every run)[/]" if len(runs) > 1 else text
+
+
+def summary(heard, lines):
+    names = [l["version"] for l in lines]
+    speeches = [l["settings"]["speech"] for l in lines]
+    first = lines[0]["scores"]
+    t = table(("", "left"), *((n, "right") for n in names))
+    def row(label, show, better=None):
+        """better: +1 if more is better, -1 if less is. Colours only a difference seen in every run."""
+        cells = []
+        for l in lines:
+            s, cell = l["scores"], show(l["scores"])
+            if better and s is not first:
+                key, sign = better
+                a, b = (first[key], s[key]) if sign > 0 else ([-v for v in first[key]], [-v for v in s[key]])
+                cell = f"[{GOOD}]{cell}[/]" if min(b) > max(a) else f"[{BAD}]{cell}[/]" if max(b) < min(a) else cell
+            cells.append(cell)
+        t.add_row(label, *cells)
+    for key in dict.fromkeys(k for x in speeches for k in x):   # what makes the versions different
+        if len({str(x.get(key)) for x in speeches}) > 1:
+            t.add_row("Low CPU mode" if key == "low_cpu" else key.replace("_", " ").capitalize(), *(said(x.get(key)) for x in speeches))
+    row(f"Right words, of {first['words']}", lambda s: spread(s["words_right"]), ("words_right", 1))
+    row(f"Right commands, of {first['commands']}", lambda s: spread(s["commands_right"]), ("commands_right", 1))
+    row("Wrong actions", lambda s: spread(s["wrong_actions"]), ("wrong_actions", -1))
+    if len(names) > 1:
+        t.add_section()
+        for label, key in (("Right word written", "words"), ("Right action", "right")):
+            t.add_row(label, f"[{SOFT}]reference[/]", *(difference(lab.gaps(heard[names[0]], heard[n], key)) for n in names[1:]))
+    t.add_section()
+    row("Computing, share of the time", lambda s: f"{s['computing']:.0%}")
+    return t
+
+
+def details(heard, clips):
+    """What each version did, for each recording where a command is expected or something wrong ran."""
+    t = table(("Said", "left"), *((n, "left") for n in heard))
+    for clip in clips:
+        rows = {n: [h for h in all_ if h["id"] == clip["id"]] for n, all_ in heard.items()}
+        if not any(h["expected"] or h["wrong"] for hs in rows.values() for h in hs):
+            continue
+        cells = []
+        for hs in rows.values():
+            ok = sum(len(h["right"]) == h["expected"] and not h["wrong"] for h in hs)
+            ats = [at for h in hs for at in h["right"].values()]
+            text = Text(f"{'✓' if ok == len(hs) else '✗' if not ok else '~'} {ok}/{len(hs)}", style=GOOD if ok == len(hs) else BAD if not ok else "yellow")
+            if ats:
+                text.append(f"  {median(ats):.2f} s", style=SOFT)
+            wrong = sorted({f"{s['action']} {s.get('name') or ''}".strip() for h in hs for s in h["wrong"]})
+            if wrong:
+                text.append(f"  wrong: {', '.join(wrong)}", style=BAD)
+            cells.append(text)
+        t.add_row(clip["text"], *cells)
+    return t
+
+
+@app.callback(invoke_without_command=True)
+def home(context: typer.Context):
+    if context.invoked_subcommand:
+        return
+    screen.print(Panel(Text.assemble(("cad", MAIN), "  the Cadence Lab\n", ("Measures each version the same way", SOFT)), box=box.ROUNDED, border_style="cyan", expand=False))
+    t = table(("Command", "left"), ("What it does", "left"))
+    for command, what in (("cad run v0 v0-normal-cpu", "Same recordings through several versions, side by side"),
+                          ("cad history", "Results over time"), ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
+        t.add_row(command, what)
+    screen.print(t)
+    past = store.history()
+    v = table(("Version", "left"), ("About", "left"), ("Last measured", "left"))
+    for name in store.names():
+        last = next((l["date"][:10] for l in reversed(past) if l["version"] == name), "never")
+        v.add_row(name, store.version(name).get("about", ""), Text(last, style=SOFT))
+    screen.print(v)
+
+
+@app.command()
+def run(versions: Annotated[list[str], typer.Argument(help="Files of versions/, without .toml. The others are compared with the first")],
+        recordings: Annotated[str, typer.Option("--on", help="Recordings: noisy or quiet")] = "noisy",
+        runs: Annotated[int, typer.Option("--runs", "-n", min=1, max=9, help="How many times each recording is played: one run proves little")] = 4,
+        detail: Annotated[bool, typer.Option("--details", "-d", help="Also shows each command")] = False):
+    """Play the same recordings to several versions, side by side, and save the scores."""
+    try:
+        chosen = [store.version(n) for n in dict.fromkeys(versions)]
+        with Progress(SpinnerColumn(style="cyan"), TextColumn("{task.description}"), BarColumn(complete_style="cyan"), TextColumn("{task.percentage:.0f}%"),
+                      TimeElapsedColumn(), console=screen, transient=True) as bar:
+            task = bar.add_task("Listening", total=None)
+            heard, lines = lab.run(chosen, recordings, runs, lambda done, total: bar.update(task, completed=done, total=total))
+        clips = store.recordings(recordings)
+    except store.Problem as problem:
+        fail(problem)
+    screen.print(Text.assemble((" · ".join(l["version"] for l in lines), MAIN), (f"   {len(clips)} {recordings} recordings, {runs} runs, on this computer", SOFT)))
+    screen.print(summary(heard, lines))
+    if detail:
+        screen.print(details(heard, clips))
+    if runs > 1:
+        screen.print(f"[{SOFT}](a-b): lowest and highest run. Colour: better or worse than {lines[0]['version']} in every run[/]")
+    screen.print(f"[{SOFT}]Scores saved in results/lab.jsonl, texts in {store.LAB / (lines[0]['run'] + '.json')}[/]")
+
+
+@app.command()
+def history(version: Annotated[str | None, typer.Argument(help="Only this version")] = None,
+            last: Annotated[int, typer.Option("--last", "-l", min=1, help="How many results")] = 20):
+    """Show the results over time, with the code behind each one."""
+    lines = [l for l in store.history() if version in (None, l["version"])][-last:]
+    if not lines:
+        fail("Nothing measured yet. Start with: cad run v0")
+    t = table(("Date", "left"), ("Version", "left"), ("Words\nheard", "right"), ("Commands\ndone", "right"), ("Wrong\nactions", "right"),
+              ("Action\nafter", "right"), ("CPU\nused", "right"), *((("Recordings", "left"), ("Code", "left")) if screen.width >= 105 else ()))
+    for column in t.columns:
+        column.no_wrap = True
+    share = lambda values, total: f"{average(values) / total:.0%}" if total else "-"
+    for i, l in enumerate(lines):
+        s = l["scores"]
+        if i and l["run"] != lines[i - 1]["run"]:
+            t.add_section()
+        t.add_row(f"{datetime.fromisoformat(l['date']):%d %b %H:%M}", Text(l["version"], style="bold"), share(s["words_right"], s["words"]),
+                  share(s["commands_right"], s["commands"]), f"{average(s['wrong_actions']):.1f}", seconds(s["action_at"]), f"{s['computing']:.0%}",
+                  *[Text(f"{l['recordings']['set']} {l['recordings']['count']} ×{l['runs']}", style=SOFT),
+                    Text(l["code"]["commit"] + ("*" if l["code"]["changed"] else ""), style=SOFT)][:len(t.columns) - 7])
+    screen.print(t)
+    notes = ["Words heard     said words that were written correctly",
+             "Commands done   known commands that ran the right action",
+             "Wrong actions   actions nobody asked for, per run of all the recordings",
+             "Action after    from the start of the recording, speaking included: only the",
+             "                difference between two versions means something",
+             "CPU used        computing time, as a share of the length of the sound", ""]
+    if len(t.columns) == 7:
+        notes.append("Widen the terminal to also see the recordings and the code")
+    elif any(l["code"]["changed"] for l in lines):
+        notes.append("*: the code had changes that were not committed")
+    if len({l["recordings"]["id"] for l in lines}) > 1:
+        notes.append("The recordings, expected actions or list of apps changed between some results")
+    screen.print(Text("\n".join(notes), style=SOFT))
+
+
+@app.command()
+def show(version: Annotated[str, typer.Argument(help="A file of versions/, without .toml")]):
+    """Draw what a version is made of."""
+    try:
+        v = store.version(version)
+    except store.Problem as problem:
+        fail(problem)
+    settings = [f"{k.replace('_', ' ')}: {said(x)}" for k, x in v["speech"].items() if k not in ("model", "languages")]
+    def box_(title, *lines, colour="cyan"):
+        return Panel(Text("\n".join(lines)), title=title, border_style=colour, box=box.ROUNDED, width=38, padding=(0, 1))
+    arrow = Text("│\n▼".replace("\n", "\n" + " " * 18), style=SOFT)
+    arrow = Text(" " * 18) + arrow
+    speech_boxes = [Panel(Text("\n".join([f"language: {l}", *settings])), title=v["speech"]["model"], border_style="magenta", box=box.ROUNDED,
+                          width=max(18, 37 // len(v["speech"]["languages"])), padding=(0, 1)) for l in v["speech"]["languages"]]
+    actions = [a.replace("_", " ") for a in v["rules"]["actions"]]
+    screen.print(Text.assemble((version, MAIN), "  ", (v.get("about", ""), SOFT)))
+    screen.print(Group(
+        box_("Microphone", "16 kHz, by pieces of 20 ms"), arrow,
+        Columns(speech_boxes, padding=(0, 1)), arrow,
+        box_("Pauses", "sentence over after a silence"), arrow,
+        box_(f"Rules ({v['rules']['kind']})", "first language that acts wins", colour="yellow"), arrow,
+        box_("Actions", ", ".join(actions), colour="green")))
+    last = next((l for l in reversed(store.history()) if l["version"] == version), None)
+    if last:
+        s = last["scores"]
+        screen.print(f"[{SOFT}]Last measured {last['date'][:10]}: {average(s['commands_right']):.1f} of {s['commands']} commands right, "
+                     f"{average(s['wrong_actions']):.1f} wrong actions, computing {s['computing']:.0%}[/]")

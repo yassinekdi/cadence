@@ -97,6 +97,13 @@ Built on the emulator, then tried by the user on the phone.
 
 **The three models on the user's 30 noisy recordings, on the computer:** TinyASR and GigaAM both find 113 words of 145, Nemotron 79. Whole sentences right: 13, 17 and 4. GigaAM mostly ignores the people talking behind, TinyASR writes them down. Giving TinyASR the app names did not help.
 
+**The Lab (2026-12-27),** the `cad` command (D85 to D87), in `cad/`. Install it with `uv tool install --editable .`:
+
+- `cad run v0 v0-normal-cpu` plays the same recordings to several versions, `cad history` shows the results over time, `cad show v0` draws a version. Left: `cad phone` (delays, missed commands (Q16), state of the samples), then GigaAM
+- The pause detection moved from the app to `app/rules/`, so that the Lab and the app use the same code
+- Each recording is played 4 times, starting a little later each time. Times are those of the recording, without computing time
+- First result, low CPU mode (D81), 30 noisy recordings on the computer: without it, the right action comes about 200 ms earlier, with as many right commands (10 of 11), but computing goes from 13% to 21% of the time. To be confirmed on the Pixel, where the normal mode fell behind during long talk
+
 - Left: the Lab (D84), then the delays, the choice of the speech model on the user's voice, and the targets (D45)
 - Then: sort the saved sentences (Q12) and split them between test and training (D75)
 

@@ -1,0 +1,10 @@
+about = "The app as it is on the phone: low CPU mode on"
+
+[speech]
+model = "tinyasr"
+languages = ["fr", "en"]
+low_cpu = true    # D81. The app sets it in app/phone/src/main/cpp: change both
+
+[rules]
+kind = "kotlin"   # app/rules
+actions = ["open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"]

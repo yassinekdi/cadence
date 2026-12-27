@@ -74,7 +74,7 @@ class Listener(private val context: Context, private val apps: Apps, private val
                 val before = now()
                 val changed = tiny.feed(piece, time)
                 speechMs += now() - before
-                val heard = tiny.heard(time)
+                val heard = tiny.hearing.heard(time)
                 val paused = heard.map { it.paused }
                 if (changed || paused != wasPaused) {
                     val recognized = now()
@@ -95,17 +95,13 @@ class Listener(private val context: Context, private val apps: Apps, private val
                     }
                     wasPaused = paused
                 }
-                // Over once the words are final, or after a long silence: TinyASR can keep misheard words open (D73).
-                // Only the language that acted has to be final: the other may keep changing its own idea of the words
-                val awaited = sentence.kept?.let { listOf(tiny.texts[it]) } ?: tiny.texts
-                val over = awaited.all { it.open.isEmpty() } || tiny.texts.all { time - it.spoke >= SILENCE }
-                if (paused.all { it } && over && tiny.texts.any { it.words.isNotEmpty() }) {
+                if (tiny.hearing.isOver(time, sentence.kept)) {
                     report(ran, origin)
                     write("over", "at" to time)
                     saver?.sentenceOver()
                     sentence.end()
                     tries = 0
-                    tiny.texts.forEach { it.clear() }
+                    tiny.hearing.clear()
                 }
                 // Not in the middle of a sentence, unless the talk goes on (D79)
                 if (time - lastCommand > if (paused.all { it }) QUIET else QUIET + 10) { ending = "no command"; return }
@@ -121,7 +117,7 @@ class Listener(private val context: Context, private val apps: Apps, private val
     private fun report(ran: MutableList<Ran>, origin: Double) {
         for (r in ran) {
             val s = r.step
-            val spoken = tiny.texts[s.language].words.getOrNull(s.words - 1)?.let { origin + it.end * 1000 }
+            val spoken = tiny.hearing.texts[s.language].words.getOrNull(s.words - 1)?.let { origin + it.end * 1000 }
             write("step", "answer" to (s.answer.action ?: s.answer.reason), "name" to (s.answer.app ?: s.answer.name),
                 "language" to Tiny.LANGUAGES[s.language], "at_pause" to s.paused,
                 "word_to_text_ms" to spoken?.let { r.recognized - it }, "text_to_decision_ms" to r.decided - r.recognized,
@@ -170,8 +166,6 @@ class Listener(private val context: Context, private val apps: Apps, private val
 
     companion object {
         const val PIECE = 320   // 20 ms
-        /** Seconds of silence after which the sentence is over, whatever happens (D73). */
-        const val SILENCE = 2.0
         /** Seconds without a command before listening stops (D26). */
         const val QUIET = 15.0
     }

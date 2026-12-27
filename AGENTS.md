@@ -20,3 +20,14 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 
 - All project documentation goes in `docs/`, in `plan/` (what we do, when) or `design/` (how it works). Extend an existing file before creating a new one.
 - If a decision changes the plan, update `docs/plan/plan.md` too.
+
+## The Lab (`cad`)
+
+`cad` measures every version of Cadence the same way (D84 to D87). Keep it in step with the project, in the same change:
+
+- New speech model: add it to `MODELS` in `cad/speech.py`, with a file in `versions/`
+- New setting, rule set or trained checkpoint: a new file in `versions/`. When the app itself changes, update `versions/v0.toml`
+- New action in the app: add it to `actions` in the version files
+- New recordings: add them to `SETS` in `cad/store.py`, with their expected actions
+- A stage added to or removed from the chain: update the diagram of `cad show`
+- Before saying that a change is better, compare it with `cad run`, and commit the new lines of `results/lab.jsonl` with it

@@ -1,0 +1,10 @@
+about = "v0 with low CPU mode off"
+
+[speech]
+model = "tinyasr"
+languages = ["fr", "en"]
+low_cpu = false
+
+[rules]
+kind = "kotlin"   # app/rules
+actions = ["open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"]

@@ -1,0 +1,215 @@
+"""Plays the same recordings to several versions and scores them.
+
+Every recording is played several times, each time starting a little later: the model then cuts the sound at other places,
+as it happens on the phone. All times are those of the recording: when enough had been heard, without computing time."""
+import hashlib, json, os, re, statistics, subprocess, tempfile, time, wave
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime
+from pathlib import Path
+import numpy as np
+from . import speech, store
+
+RATE = 16000
+SILENCE = 3       # seconds after the recording, as in the app
+WORKERS = max(1, (os.cpu_count() or 2) // 2)   # one per real core
+PARTS = 3         # the clips are split, so that no core waits long for the last ones
+SHIFT = 0.07      # seconds added before each new run
+NUMBERS = {"fr": {"1": "une", "10": "dix", "12": "douze", "20": "vingt", "40": "quarante"}, "en": {"10": "ten", "12": "twelve", "20": "twenty"}}
+SAME = [("whats app", "whatsapp"), ("what's app", "whatsapp"), ("you tube", "youtube"), ("vas y", "vasy"), ("i'll", "i will")]
+HESITATIONS = {"euh", "heu", "um", "uh", "hum", "hmm"}
+
+
+def words(text, language):
+    text = re.sub(r"[^\w' ]", " ", text.lower().replace("’", "'").replace("-", " "))
+    text = " ".join(NUMBERS[language].get(w, w) for w in text.split())
+    for a, b in SAME:
+        text = re.sub(rf"\b{a}\b", b, text)
+    return [w for w in text.split() if w not in HESITATIONS]
+
+
+def found(said, heard):
+    """The places in said of the words that were heard, in the right order."""
+    best = [[0] * (len(heard) + 1) for _ in range(len(said) + 1)]
+    for i in range(len(said) - 1, -1, -1):
+        for j in range(len(heard) - 1, -1, -1):
+            best[i][j] = 1 + best[i + 1][j + 1] if said[i] == heard[j] else max(best[i + 1][j], best[i][j + 1])
+    places, i, j = set(), 0, 0
+    while i < len(said) and j < len(heard):
+        if said[i] == heard[j]:
+            places.add(i); i += 1; j += 1
+        elif best[i + 1][j] >= best[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return places
+
+
+def sound(path, shift):
+    """16 bit samples, with silence before and after."""
+    with wave.open(path) as f:
+        if (f.getframerate(), f.getnchannels(), f.getsampwidth()) != (RATE, 1, 2):
+            raise store.Problem(f"Not a 16 kHz mono 16 bit recording: {path}")
+        samples = np.frombuffer(f.readframes(f.getnframes()), "<i2")
+    zeros = lambda seconds: np.zeros(round(seconds * RATE), "<i2")
+    return np.concatenate([zeros(shift), samples, zeros(SILENCE)])
+
+
+def listen(version, clips, run):
+    """What one version hears in each clip. Runs in its own process."""
+    model, shift, out = speech.load(version["speech"]), run * SHIFT, []
+    for clip in clips:
+        audio = sound(clip["sound"], shift).astype(np.float32) / 32768
+        model.start()
+        events, start = [], time.process_time()
+        for piece in range(len(audio) // speech.PIECE):
+            for e in model.feed(audio[piece * speech.PIECE:(piece + 1) * speech.PIECE]):
+                events.append({"piece": piece, **e})
+        out.append({"id": clip["id"], "run": run, "shift": shift, "events": events,
+                    "computing": time.process_time() - start, "seconds": len(audio) / RATE})
+    return version["name"], out
+
+
+def computing(version, clips):
+    """CPU time, share of the sound. Measured alone: the same work costs a third more when the other cores are busy."""
+    out = listen(version, clips[::5], 0)[1]
+    return round(sum(h["computing"] for h in out) / sum(h["seconds"] for h in out), 3)
+
+
+def cache(version, clips):
+    """Where what this speech model heard is kept: it gives the same texts each time, so a change of rules needs no new listening."""
+    library = store.HOME / "tinyasr-src/target/release/libtinyasr.so"
+    files = store.digest(Path(speech.__file__), library, *speech.kind(version["speech"]).files(version["speech"]["languages"]), *(c["sound"] for c in clips))
+    settings = json.dumps([version["speech"], [c["id"] for c in clips], SHIFT, SILENCE], sort_keys=True)
+    return store.LAB / "heard" / hashlib.sha256((files + settings).encode()).hexdigest()[:16]
+
+
+def act(version, heard, clips):
+    """Gives what was heard to the Kotlin rules, and adds the steps they ran."""
+    app = store.REPO / "app"
+    paths = {c["id"]: c["sound"] for c in clips}
+    with tempfile.TemporaryDirectory() as folder:
+        lines = []
+        for i, h in enumerate(heard):
+            raw = Path(folder) / f"{i}.raw"
+            raw.write_bytes(sound(paths[h["id"]], h["shift"]).tobytes())
+            lines.append(json.dumps({"id": i, "sound": str(raw), "events": h["events"], "languages": len(version["speech"]["languages"])}))
+        done = subprocess.run(["java", "-cp", f"{app}/replay/build/install/replay/lib/*", "cadence.replay.LiveKt",
+                               str(store.LAB / "apps.json"), ",".join(version["rules"]["actions"])],
+                              input="\n".join(lines) + "\n", capture_output=True, text=True, encoding="utf-8")
+    if done.returncode:
+        raise store.Problem(f"The Kotlin rules stopped:\n{done.stderr[-1500:]}")
+    for line in done.stdout.splitlines():
+        answer = json.loads(line)
+        heard[answer["id"]]["steps"] = [{**s, "at": round(s["at"] - heard[answer["id"]]["shift"], 2)} for s in answer["steps"]]
+
+
+def judge(version, clip, h):
+    """Adds to h when each word and each expected action came, and the wrong actions."""
+    language = version["speech"]["languages"].index(clip["lang"]) if clip["lang"] in version["speech"]["languages"] else None
+    said, final, texts = words(clip["text"], clip["lang"]), [], []
+    since = {}
+    for e in h.pop("events"):
+        if e["language"] != language:
+            continue
+        now = [w["text"].strip() for w in e["words"]]
+        if e["type"] == "commit":
+            final += now
+        text = " ".join(final if e["type"] == "commit" else final + now)
+        if texts and texts[-1][1] == text:
+            continue
+        at = round((e["piece"] + 1) * speech.PIECE / RATE - h["shift"], 2)
+        texts.append((at, text))
+        right = found(said, words(text, clip["lang"]))
+        since = {i: since.get(i, at) for i in right}    # a word that disappears starts again
+    h["texts"], h["words"], h["said"] = texts, since, len(said)
+
+    known = lambda a: a["action"] in version["rules"]["actions"]
+    same = lambda a, s: a["action"] == s["action"] and a.get("name") == s.get("name")
+    left = [a for a in clip["expect"] if known(a)]
+    h["expected"], h["right"], h["wrong"] = len(left), {}, []
+    for s in h["steps"]:
+        if s["out"] != "ACT":
+            continue
+        match = next((a for a in left if same(a, s)), None)
+        if match:
+            left.remove(match)
+            h["right"][f"{s['action']} {s.get('name') or ''}".strip()] = s["at"]
+        elif not any(same(a, s) for a in clip.get("also_fine", [])):
+            h["wrong"].append(s)
+
+
+def score(heard):
+    runs = sorted({h["run"] for h in heard})
+    total = lambda f, run=None: sum(f(h) for h in heard if run in (None, h["run"]))
+    each = lambda f: [total(f, r) for r in runs]
+    times = lambda key: [t for h in heard for t in h[key].values()]
+    middle = lambda values: round(statistics.median(values), 2) if values else None
+    n = len(runs)
+    return {"words": total(lambda h: h["said"]) // n, "words_right": each(lambda h: len(h["words"])),
+            "commands": total(lambda h: h["expected"]) // n, "commands_right": each(lambda h: len(h["right"])),
+            "wrong_actions": each(lambda h: len(h["wrong"])), "word_at": middle(times("words")), "action_at": middle(times("right"))}
+
+
+def gaps(first, other, key):
+    """How much later the other version is, for what both got right in the same run of the same recording. One list per run."""
+    a, b = ({(h["id"], h["run"], k): t for h in heard for k, t in h[key].items()} for heard in (first, other))
+    return [[b[k] - a[k] for k in a.keys() & b.keys() if k[1] == run] for run in sorted({h["run"] for h in first})]
+
+
+def save(path, value):
+    """Never leaves half a file if it is interrupted."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_suffix(".part")
+    part.write_text(json.dumps(value, ensure_ascii=False))
+    part.replace(path)
+
+
+def run(versions, set_name, runs, progress=lambda done, total: None):
+    """{version name: heard}, and the lines for the history."""
+    clips = store.recordings(set_name)
+    if not (store.LAB / "apps.json").exists():
+        raise store.Problem(f"The list of apps is missing: {store.LAB / 'apps.json'}")
+    for v in versions:
+        speech.kind(v["speech"])
+    built = subprocess.run([store.REPO / "app/gradlew", "-q", "-p", store.REPO / "app", ":replay:installDist"], capture_output=True, text=True)
+    if built.returncode:
+        raise store.Problem(f"The Kotlin rules did not build:\n{built.stderr[-1500:]}")
+    heard, folders = {v["name"]: [] for v in versions}, {v["name"]: cache(v, clips) for v in versions}
+    todo = [(v, r) for v in versions for r in range(runs) if not (folders[v["name"]] / f"{r}.json").exists()]
+    alone = [v for v in versions if not (folders[v["name"]] / "computing.json").exists()]
+    total, done, new = len(todo) * PARTS + len(alone), 0, {}
+    if todo:
+        with ProcessPoolExecutor(WORKERS) as pool:
+            jobs = {pool.submit(listen, v, clips[part::PARTS], r): (v["name"], r) for v, r in todo for part in range(PARTS)}
+            for done, job in enumerate(as_completed(jobs), 1):
+                new.setdefault(jobs[job], []).extend(job.result()[1])
+                progress(done, total)
+    for (name, r), out in new.items():
+        save(folders[name] / f"{r}.json", out)
+    for v in alone:
+        with ProcessPoolExecutor(1) as pool:   # its own process, to free the model after
+            save(folders[v["name"]] / "computing.json", pool.submit(computing, v, clips).result())
+        done += 1
+        progress(done, total)
+    for name, folder in folders.items():
+        heard[name] = [h for r in range(runs) for h in json.loads((folder / f"{r}.json").read_text())]
+    by_id = {c["id"]: c for c in clips}
+    for v in versions:
+        heard[v["name"]].sort(key=lambda h: (h["run"], h["id"]))
+        act(v, heard[v["name"]], clips)
+        for h in heard[v["name"]]:
+            judge(v, by_id[h["id"]], h)
+
+    now = datetime.now()
+    run_id = now.strftime("%Y%m%d-%H%M%S")
+    (store.LAB / f"{run_id}.json").write_text(json.dumps(heard, ensure_ascii=False))
+    folder = Path(clips[0]["sound"]).parent
+    data = store.digest(folder / "clips.json", folder / "expected.json", store.LAB / "apps.json", *(c["sound"] for c in clips))
+    code = store.code()
+    lines = [{"run": run_id, "date": now.isoformat(timespec="minutes"), "version": v["name"],
+              "settings": {k: v[k] for k in ("speech", "rules")}, "code": code,
+              "model": store.digest(*speech.kind(v["speech"]).files(v["speech"]["languages"])),
+              "recordings": {"set": set_name, "count": len(clips), "id": data}, "device": "computer", "runs": runs,
+              "scores": {**score(heard[v["name"]]), "computing": json.loads((folders[v["name"]] / "computing.json").read_text())}} for v in versions]
+    store.remember(lines)
+    return heard, lines
