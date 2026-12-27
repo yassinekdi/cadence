@@ -8,8 +8,8 @@ import ctypes, json, resource, sys, time, wave
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
+from score import AUDIO, HOME, RESULTS
 
-HOME = Path.home() / "cadence-models"
 THREADS = 2   # about what the Pixel 6a has: 2 big cores
 PIECE = 320   # samples: 20 ms
 TOLD = False  # "-told" after the model name: it is given the language, for comparison only (D33)
@@ -122,7 +122,7 @@ class TinyASR:
         return " ".join(w["text"].strip() for w in self.done[self.lang] + self.open[self.lang])
 
 def play(model, clip):
-    with wave.open(str(HOME / "audio" / f"{clip['id']}.wav")) as f:
+    with wave.open(str(AUDIO / f"{clip['id']}.wav")) as f:
         audio = np.frombuffer(f.readframes(f.getnframes()), "<i2").astype(np.float32) / 32768
     model.start(clip["lang"])
     texts, costs = [], []
@@ -150,8 +150,8 @@ def work(clip):
 
 if __name__ == "__main__":
     name, *ids = sys.argv[1:]
-    clips = [c for c in json.loads((HOME / "audio/clips.json").read_text()) if not ids or c["id"] in ids]
-    (HOME / "results").mkdir(exist_ok=True)
+    clips = [c for c in json.loads((AUDIO / "clips.json").read_text()) if not ids or c["id"] in ids]
+    RESULTS.mkdir(exist_ok=True)
     if ids:   # alone, so that computing time and memory mean something
         model = load(name)
         model.start("fr")
@@ -164,9 +164,9 @@ if __name__ == "__main__":
         speed = {"threads": THREADS, "memory_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024,
                  "computing_share": round(sum(costs) / sum(r["seconds"] for r in results), 3), "step_ms": round(steps[len(steps) // 2] * 1000)}
         print(name, speed)
-        (HOME / "results" / f"{name}-speed.json").write_text(json.dumps(speed))
+        (RESULTS / f"{name}-speed.json").write_text(json.dumps(speed))
     else:     # all clips at once, for the texts only
         with ProcessPoolExecutor(4 if name.endswith("-told") else 6, initializer=start_worker, initargs=(name,)) as pool:
             results = [{k: v for k, v in r.items() if k != "costs"} for r in pool.map(work, clips)]
-        (HOME / "results" / f"{name}.json").write_text(json.dumps(results, ensure_ascii=False))
+        (RESULTS / f"{name}.json").write_text(json.dumps(results, ensure_ascii=False))
         print(name, len(results), "clips")

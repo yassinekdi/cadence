@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Builds the speech test app outside the repo, installs it and runs one model on a few recordings, at normal speed.
 #   eval/speech/android/run.sh emulator-5580 tinyasr|gigaam-160|gigaam-320 [threads]
+#   eval/speech/android/run.sh <device> record    installs the app and opens the recording screen
+#   eval/speech/android/run.sh <device> fetch user-quiet     copies the user's recordings to ~/cadence-models/audio-user-quiet, a new folder
 # The result goes to ~/cadence-models/results/phone/<device>-<model>-<threads>.json
-# Remove it from the phone with: adb -s <device> uninstall vta.speechtest
+# Fetch the recordings first, then remove it from the phone with: adb -s <device> uninstall vta.speechtest
 set -euo pipefail
 SERIAL="$1"; MODEL="$2"; THREADS="${3:-2}"
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
@@ -14,19 +16,33 @@ OUT="$(mktemp -d)"; trap 'rm -rf "$OUT"' EXIT
 adb() { "$SDK/platform-tools/adb" -s "$SERIAL" "$@"; }
 FILES="/sdcard/Android/data/vta.speechtest/files"
 
+if [ "$MODEL" = fetch ]; then
+  TO="$HOME_M/audio-${3:?Name the recordings, for example user-quiet}"
+  mkdir "$TO"   # never over earlier recordings
+  adb pull "$FILES/user/." "$TO/" >/dev/null
+  rm -f "$TO/"*.part
+  echo "$(ls "$TO" | grep -c 'wav$') recordings in $TO"
+  exit
+fi
+
 for abi in arm64-v8a:aarch64 x86_64:x86_64; do
   dir="$OUT/lib/${abi%:*}"; cpu="${abi#*:}"; mkdir -p "$dir"
   "$CLANG/$cpu-linux-android33-clang" -O2 -shared -fPIC -Wl,-z,max-page-size=16384 -I "$TINY/include" "$HERE/tiny.c" \
     "$TINY/target/$cpu-linux-android/release/libtinyasr.a" -lm -ldl -o "$dir/libtiny.so"
   cp "$ORT/jni/${abi%:*}/"*.so "$dir/"
 done
-"$BT/aapt2" link -I "$JAR" --manifest "$HERE/AndroidManifest.xml" -o "$OUT/raw.apk"
+mkdir "$OUT/assets"; cp "$HERE/../my_sentences.txt" "$OUT/assets/"
+"$BT/aapt2" link -I "$JAR" -A "$OUT/assets" --manifest "$HERE/AndroidManifest.xml" -o "$OUT/raw.apk"
 javac -nowarn --release 11 -cp "$JAR:$ORT/classes.jar" -d "$OUT/classes" "$HERE"/*.java
 "$BT/d8" --min-api 33 --lib "$JAR" --output "$OUT" $(find "$OUT/classes" -name '*.class') "$ORT/classes.jar"
 (cd "$OUT" && zip -qr raw.apk classes.dex lib)
 "$BT/zipalign" -f -P 16 4 "$OUT/raw.apk" "$OUT/app.apk"
 "$BT/apksigner" sign --ks "$KEY" --ks-pass pass:android "$OUT/app.apk"
 adb install -r "$OUT/app.apk" >/dev/null
+if [ "$MODEL" = record ]; then
+  adb shell am start -W -n vta.speechtest/.Record >/dev/null
+  exit
+fi
 adb shell "am force-stop vta.speechtest; rm -f $FILES/result.json; am start -W -n vta.speechtest/.Main; sleep 1; am force-stop vta.speechtest" >/dev/null
 
 # About 15 recordings: one voice per sentence, every third sentence.

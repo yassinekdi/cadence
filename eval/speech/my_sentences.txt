@@ -1,0 +1,33 @@
+# Sentences the user reads on the phone (D58), shown by android/Record.java. "…" is a pause of about one second.
+# language | what is said. Most are also in sentences.txt, to compare with the generated voices.
+# The recordings are numbered by position: once they exist, only add lines at the end.
+fr | ouvre WhatsApp s'il te plaît
+fr | ouvre l'appareil photo
+fr | ouvre Spotify et cherche Stromae
+fr | reviens en arrière
+fr | descends un peu
+fr | monte un peu le son
+fr | éteins la lampe
+fr | mets un minuteur de douze minutes
+fr | appelle Julien Moreau
+fr | envoie un message à Paul pour dire j'arrive dans dix minutes
+fr | cherche une pharmacie de garde
+fr | annule
+fr | ouvre Chrome non ouvre Messages
+fr | oui vas-y
+fr | euh ouvre euh Telegram
+fr | appelle … Sophie Bernard
+fr | mets un minuteur de euh vingt minutes
+fr | envoie un message à … Marie pour dire que je suis en retard
+fr | tu as pensé à acheter du pain
+fr | je sais pas trop on verra demain
+en | open WhatsApp
+en | go back please
+en | scroll down a little
+en | turn up the volume
+en | set a timer for twelve minutes
+en | please call Sophie Bernard
+en | send a message to Paul saying I will be there in ten minutes
+en | um open uh Spotify
+en | call … Julien Moreau
+en | did you remember to buy some bread
