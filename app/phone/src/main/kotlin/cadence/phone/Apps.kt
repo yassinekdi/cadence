@@ -32,7 +32,7 @@ class Apps(private val context: Context) {
 
     private companion object {
         /** Names that people still use. */
-        val NICKNAMES = mapOf("BoursoBank" to listOf("Boursorama"))
+        val NICKNAMES = mapOf("BoursoBank" to listOf("Boursorama"), "Messages" to listOf("Messagerie"))
     }
 
     fun open(name: String) = context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

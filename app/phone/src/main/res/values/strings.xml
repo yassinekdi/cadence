@@ -6,6 +6,8 @@
   <string name="accessibility">Accessibility: turn on Cadence in the list</string>
   <string name="allow">Allow</string>
   <string name="allowed">Allowed</string>
+  <string name="language">Language</string>
+  <string name="app_not_found">App not found: %s</string>
   <string name="how">Tap the microphone bubble, then say:</string>
   <string name="commands">“Open Maps”\n“Go back”\n“Go home”\n“Scroll down”\n“Stop”</string>
   <string name="improve">Help improve Cadence</string>

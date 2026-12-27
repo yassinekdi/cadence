@@ -22,10 +22,14 @@ data class App(val name: String, val also: List<String>) {
     private val likenessKeys by lazy { (also + name).map(::likenessKey) }
     private val firstWord by lazy { likenessKey(name.split(' ', '\u00a0').first()) }
 
+    /** "Yahoo" for "Yahoo Mail": short, but not misheard. */
+    internal fun isShortFor(heard: String) = joined(heard) == joined(name.split(' ', '\u00a0').first())
+
     /** From 0 to 1: how close [heard] is to one of the names, or to the first word of the name ("Yahoo" for "Yahoo Mail"). */
     internal fun likeness(heard: String): Double {
         val key = likenessKey(heard)
-        return maxOf(likenessKeys.maxOf { alike(key, it) }, 0.99 * alike(key, firstWord))
+        fun closest(of: (String) -> String) = of(key).let { k -> maxOf(likenessKeys.maxOf { alike(k, of(it)) }, 0.99 * alike(k, of(firstWord))) }
+        return maxOf(closest { it }, closest(::frenchLikenessKey))
     }
 }
 data class Contact(val name: String, val phone: String?)
@@ -49,8 +53,10 @@ data class Answer(
     val seconds: Int? = null,
     val all: Boolean = false,
     val replacesLast: Boolean = false,
+    /** What was heard, when the name of the app was corrected (D96). */
+    val heard: String? = null,
 )
 
-/** Called after each word or pause, with all the words heard so far. The language is not given (D33): a command
+/** Called after each word or pause, with all the words heard so far. The language is not given: a command
  * starts with a word of its own language, so the other language has nothing to say about it. */
 fun decide(state: State): Answer = French(state).decide().takeIf { it != WAIT } ?: English(state).decide()

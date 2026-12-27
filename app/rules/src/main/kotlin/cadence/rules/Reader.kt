@@ -171,7 +171,8 @@ internal abstract class Reader(protected val state: State, protected val v: Voca
         return when {
             exact != null && (pause || !longer) -> act("open_app").copy(app = exact.name)
             !pause || exact != null || named.size > 4 -> null
-            else -> closest(spoken, sure)?.let { act("open_app").copy(app = it.name) }
+            else -> closest(spoken, sure)
+                ?.let { act("open_app").copy(app = it.name, heard = raw(named).takeUnless { _ -> it.isShortFor(spoken) }) }
                 ?: if (sure) cannot("app_not_found", raw(named)) else null
         }
     }

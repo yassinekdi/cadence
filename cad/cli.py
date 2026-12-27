@@ -35,10 +35,22 @@ def average(values):
     return sum(values) / len(values)
 
 
-def spread(values):
-    """The average, and the lowest and highest run when they differ."""
-    text = f"{average(values):.1f}".removesuffix(".0")
-    return text if min(values) == max(values) else f"{text} [{SOFT}]({min(values)}-{max(values)})[/]"
+def spread(parts, totals):
+    """The average in %, and the lowest and highest run when they differ."""
+    shares = [100 * p / t for p, t in zip(parts, totals) if t]
+    if not shares:
+        return "-"
+    low, high = round(min(shares)), round(max(shares))
+    return f"{average(shares):.0f}%" + (f" [{SOFT}]({low}-{high})[/]" if low != high else "")
+
+
+def every(total, runs):
+    return [total] * len(runs)
+
+
+def ran(s):
+    """How many actions ran in each run, right or wrong."""
+    return [a + b for a, b in zip(s["commands_right"], s["wrong_actions"])]
 
 
 def compared(line):
@@ -90,9 +102,9 @@ def summary(heard, lines):
     for key in dict.fromkeys(k for x in speeches for k in x):   # what makes the versions different
         if len({str(x.get(key)) for x in speeches}) > 1:
             t.add_row("Low CPU mode" if key == "low_cpu" else key.replace("_", " ").capitalize(), *(said(x.get(key)) for x in speeches))
-    row(f"Right words, of {first['words']}", lambda s: spread(s["words_right"]), ("words_right", 1))
-    row(f"Right commands, of {first['commands']}", lambda s: spread(s["commands_right"]), ("commands_right", 1))
-    row("Wrong actions", lambda s: spread(s["wrong_actions"]), ("wrong_actions", -1))
+    row(f"Right words [{SOFT}](of {first['words']})[/]", lambda s: spread(s["words_right"], every(s["words"], s["words_right"])), ("words_right", 1))
+    row(f"Right commands [{SOFT}](of {first['commands']})[/]", lambda s: spread(s["commands_right"], every(s["commands"], s["commands_right"])), ("commands_right", 1))
+    row("Wrong actions, of those that ran", lambda s: spread(s["wrong_actions"], ran(s)), ("wrong_actions", -1))
     if len(names) > 1:
         t.add_section()
         for label, key in (("Right word written", "words"), ("Right action", "right")):
@@ -113,14 +125,14 @@ def details(heard, clips):
         for hs in rows.values():
             ok = sum(len(h["right"]) == h["expected"] and not h["wrong"] for h in hs)
             ats = [at for h in hs for at in h["right"].values()]
-            text = Text(f"{'✓' if ok == len(hs) else '✗' if not ok else '~'} {ok}/{len(hs)}", style=GOOD if ok == len(hs) else BAD if not ok else "yellow")
+            text = Text(f"{'✓' if ok == len(hs) else '✗' if not ok else '~'} {ok / len(hs):.0%}", style=GOOD if ok == len(hs) else BAD if not ok else "yellow")
             if ats:
                 text.append(f"  {median(ats):.2f} s", style=SOFT)
             wrong = sorted({f"{s['action']} {s.get('name') or ''}".strip() for h in hs for s in h["wrong"]})
             if wrong:
                 text.append(f"  wrong: {', '.join(wrong)}", style=BAD)
             cells.append(text)
-        t.add_row(clip["text"], *cells)
+        t.add_row(clip["text"] if len(clip["text"]) < 60 else clip["text"][:57] + "...", *cells)
     return t
 
 
@@ -130,7 +142,7 @@ def home(context: typer.Context):
         return
     screen.print(Panel(Text.assemble(("cad", MAIN), "  the Cadence Lab\n", ("Measures each version the same way", SOFT)), box=box.ROUNDED, border_style="cyan", expand=False))
     t = table(("Command", "left"), ("What it does", "left"))
-    for command, what in (("cad run v0 v0-normal-cpu", "Same recordings through several versions, side by side"),
+    for command, what in (("cad run v0 v0-low-cpu", "Same recordings through several versions, side by side"),
                           ("cad history", "Results over time"),
                           ("cad phone", "Real sessions: delays, missed commands, samples"), ("cad label", "Write down what was really said in the sessions"),
                           ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
@@ -146,7 +158,7 @@ def home(context: typer.Context):
 
 @app.command()
 def run(versions: Annotated[list[str], typer.Argument(help="Files of versions/, without .toml. The others are compared with the first")],
-        recordings: Annotated[str, typer.Option("--on", help="Recordings: noisy or quiet")] = "noisy",
+        recordings: Annotated[str, typer.Option("--on", help="Recordings: noisy, quiet, or sessions (what the phone saved, training only)")] = "noisy",
         runs: Annotated[int, typer.Option("--runs", "-n", min=1, max=9, help="How many times each recording is played: one run proves little")] = 4,
         detail: Annotated[bool, typer.Option("--details", "-d", help="Also shows each command")] = False):
     """Play the same recordings to several versions, side by side, and save the scores."""
@@ -159,7 +171,7 @@ def run(versions: Annotated[list[str], typer.Argument(help="Files of versions/, 
         clips = store.recordings(recordings)
     except store.Problem as problem:
         fail(problem)
-    screen.print(Text.assemble((" · ".join(l["version"] for l in lines), MAIN), (f"   {len(clips)} {recordings} recordings, {runs} runs, on this computer", SOFT)))
+    screen.print(Text.assemble((" · ".join(l["version"] for l in lines), MAIN), (f"   {lines[0]['recordings']['count']} {recordings} recordings, {runs} runs, on this computer", SOFT)))
     screen.print(summary(heard, lines))
     if detail:
         screen.print(details(heard, clips))
@@ -184,21 +196,21 @@ def history(version: Annotated[str | None, typer.Argument(help="Only this versio
         if i and l["run"] != lines[i - 1]["run"]:
             t.add_section()
         t.add_row(f"{datetime.fromisoformat(l['date']):%d %b %H:%M}", Text(l["version"], style="bold"), share(average(s["words_right"]), s["words"]),
-                  share(average(s["commands_right"]), s["commands"]), f"{average(s['wrong_actions']):.1f}", compared(l), f"{s['computing']:.0%}",
+                  share(average(s["commands_right"]), s["commands"]), share(sum(s["wrong_actions"]), sum(ran(s))), compared(l), f"{s['computing']:.0%}",
                   *[Text(f"{l['recordings']['set']} {l['recordings']['count']} ×{l['runs']}", style=SOFT),
                     Text(l["code"]["commit"] + ("*" if l["code"]["changed"] else ""), style=SOFT)][:len(t.columns) - 7])
     screen.print(t)
     notes = ["Words heard     said words that were written correctly",
              "Commands done   known commands that ran the right action",
-             "Wrong actions   actions nobody asked for, per run of all the recordings",
+             "Wrong actions   actions nobody asked for, of all the actions that ran",
              "Right action    how much earlier or later than the first version of the same run,",
-             "                on the same recordings (never the sessions of the phone)",
+             "                on the same recordings (widen the terminal to see which)",
              "CPU used        computing time, as a share of the length of the sound", ""]
     if len(t.columns) == 7:
         notes.append("Widen the terminal to also see the recordings and the code")
     elif any(l["code"]["changed"] for l in lines):
         notes.append("*: the code had changes that were not committed")
-    if len({l["recordings"]["id"] for l in lines}) > 1:
+    if len({l["recordings"]["id"] for l in lines}) > len({l["recordings"]["set"] for l in lines}):
         notes.append("The recordings, expected actions or list of apps changed between some results")
     screen.print(Text("\n".join(notes), style=SOFT))
 
@@ -223,13 +235,13 @@ def show(version: Annotated[str, typer.Argument(help="A file of versions/, witho
         box_("Microphone", "16 kHz, by pieces of 20 ms"), arrow,
         Columns(speech_boxes, padding=(0, 1)), arrow,
         box_("Pauses", "sentence over after a silence"), arrow,
-        box_(f"Rules ({v['rules']['kind']})", "first language that acts wins", colour="yellow"), arrow,
+        box_(f"Rules ({v['rules']['kind']})", *(["first language that acts wins"] if len(v["speech"]["languages"]) > 1 else []), "close app names are corrected", colour="yellow"), arrow,
         box_("Actions", ", ".join(actions), colour="green")))
     last = next((l for l in reversed(store.history()) if l["version"] == version), None)
     if last:
         s = last["scores"]
-        screen.print(f"[{SOFT}]Last measured {last['date'][:10]}: {average(s['commands_right']):.1f} of {s['commands']} commands right, "
-                     f"{average(s['wrong_actions']):.1f} wrong actions, computing {s['computing']:.0%}[/]")
+        screen.print(f"[{SOFT}]Last measured {last['date'][:10]}: {share(average(s['commands_right']), s['commands'])} of the commands right, "
+                     f"{share(sum(s['wrong_actions']), sum(ran(s)))} of the actions wrong, computing {s['computing']:.0%}[/]")
 
 
 @app.command()

@@ -3,7 +3,7 @@ name = "cad"
 version = "0.1.0"
 description = "The Cadence Lab: measures each version the same way"
 requires-python = ">=3.12"
-dependencies = ["numpy", "rich", "typer"]
+dependencies = ["numpy", "onnxruntime", "rich", "typer"]
 
 [project.scripts]
 cad = "cad.cli:app"

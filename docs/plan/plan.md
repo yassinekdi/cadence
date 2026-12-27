@@ -33,14 +33,15 @@ A complete working app, without a trained action model:
 
 `microphone -> streaming speech recognition -> rules -> Android action`
 
-Speech recognition handles English and French. The work goes in this order (D47, D57):
+Speech recognition handles English and French, one at a time: the user chooses (D95). The work goes in this order (D47, D57):
 
 1. Speech speed test on the Pixel 6a, to choose the speech model
 2. Small app with three commands, tried on the Pixel 6a
 3. French rules, then English rules, written with a practice set and scored on the test set (D55). Then freeze the data format
-4. The other actions in the app
-5. OCR, used only when the words match nothing in the UI tree (D44)
-6. Full test on the Pixel 6a: real speed, memory and microphone quality
+4. Better speech, without training: one language at a time, corrections that the user can see, fewer misheard words (D94 to D96)
+5. The other actions in the app
+6. OCR, used only when the words match nothing in the UI tree (D44)
+7. Full test on the Pixel 6a: real speed, memory and microphone quality
 
 The rules are written once, in Kotlin, and the replay script calls them (D56). Daily development uses the emulator.
 
@@ -50,9 +51,12 @@ The rules are written once, in Kotlin, and the replay script calls them (D56). D
 
 Whether we do this step is decided from v0's score on a second test set, "natural speech", built from real sentences once v0 is used on the phone (D64).
 
-Replace the rules with a small fine-tuned model that decides, as words arrive, whether to wait or act. The rest of the app stays the same.
+In two parts (D97):
 
-Before any training, measure the base model with its best prompt on the same test set. This shows what fine-tuning really adds.
+1. **Speech:** fine-tune TinyASR in French, if misheard words are still the main cause of missed commands after v0. General speech, commands, and other voices mixed behind the speaker. This part gets its own detailed plan, with its cost, before any training
+2. **Actions:** replace the rules with a small fine-tuned model that decides, as words arrive, whether to wait or act. The rest of the app stays the same
+
+Before training the action model, measure the base model with its best prompt on the same test set. This shows what fine-tuning really adds.
 
 **Done when:** it beats both v0 and the untrained base model on the fixed test sets, in both languages, on the phone.
 
@@ -71,4 +75,4 @@ Improve timing (act earlier) and robustness (noise, hesitations, corrections). C
 
 ## Next
 
-Step 1 is finished. Step 2, following [step2.md](step2.md): the small app is used on the Pixel 6a, French and English rules written. Next: the Lab, a command called `cad` (D84, D85), to measure each change before making it. The quiet recordings of stage 1 are still to do.
+Step 1 is finished. Step 2, following [step2.md](step2.md): the small app is used on the Pixel 6a, French and English rules written, and the Lab measures each change (`cad`, D84, D85). Next: better speech without training, stage 4. The quiet recordings of stage 1 are still to do.

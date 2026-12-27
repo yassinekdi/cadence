@@ -8,7 +8,7 @@ Status: approved on 2026-12-26.
 
 **Out of scope:** model training, the guided setup (D34), distribution outside our own phone.
 
-The emulator is used for daily development. The Pixel 6a is used three times: stages 1, 2 and 6 (D57).
+The emulator is used for daily development. The Pixel 6a is used in stages 1, 2, 4 and 7 (D57).
 
 ## 1. Speech speed test (Pixel 6a)
 
@@ -70,7 +70,7 @@ The whole chain, as thin as possible: "ouvre [app]", "retour", "accueil", plus "
 - Kotlin app: accessibility service, bubble (D25), glow while listening, the plain permissions screen (D34)
 - The rules in their own Kotlin module, with nothing Android-specific in it (D56)
 - They receive all the words heard so far each time, so a word corrected by speech recognition is simply read again. If the action already ran, it is replaced (D20, D70)
-- The words are cleared after the silence (D73), and the first language that triggers an action keeps the sentence (D72)
+- The words are cleared after the silence (D73), and the first language that triggers an action keeps the sentence (D72, until D95)
 - Each action logs its times (word spoken, word recognized, decision, action), to measure the 300 ms target
 
 Built on the emulator, then tried by the user on the phone.
@@ -81,7 +81,7 @@ Built on the emulator, then tried by the user on the phone.
 - Both languages at once (D72): on the 120 generated recordings and the 30 noisy ones of the user, the wrong language never triggered a command that was not said
 - Deciding and acting take a few ms. Nearly all the delay is speech recognition, to be measured on the Pixel 6a
 - TinyASR sometimes keeps words open for over 2 s after a silence. If they were misheard, the next command is added to them and lost ("Bill back. Go home."). They are now cleared after 2 s of silence in any case (D73)
-- The switch "Help improve Cadence" (D74): one sound file and one text file per listening session, copied with `scripts/app.sh <device> collect`. Nothing is saved while a password field is on screen. Banking apps are not recognized yet: their list comes with stage 4 (D32)
+- The switch "Help improve Cadence" (D74): one sound file and one text file per listening session, copied with `scripts/app.sh <device> collect`. Nothing is saved while a password field is on screen. Banking apps are not recognized yet: their list comes with stage 5 (D32)
 
 **First test by the user on the Pixel 6a (2026-12-27),** 13 sessions with people talking around:
 
@@ -99,12 +99,13 @@ Built on the emulator, then tried by the user on the phone.
 
 **The Lab (2026-12-27),** the `cad` command (D85 to D87), in `cad/`. Install it with `uv tool install --editable .`:
 
-- `cad run v0 v0-normal-cpu` plays the same recordings to several versions, `cad history` shows the results over time, `cad show v0` draws a version. `cad phone` shows the real sessions (D90), also when the phone is not plugged in. Left: GigaAM
+- `cad run v0 v0-low-cpu` plays the same recordings to several versions, `cad history` shows the results over time, `cad show v0` draws a version. `cad phone` shows the real sessions (D90), also when the phone is not plugged in. `--on sessions` plays the training sessions of the phone instead of the 30 recordings
 - The pause detection moved from the app to `app/rules/`, so that the Lab and the app use the same code
 - Each recording is played 4 times, starting a little later each time. Times are those of the recording, without computing time
 - The user checked the expected actions of the 30 recordings (D88)
 - First `cad phone`, 17 training sessions, with what was really said written down (55 commands, 53 that the app knows). When it happened, 36% of the commands ran. With today's rules on the same texts, 66%, for a target of 85%, and 97% of the actions were right. Even that is too good: the rules were fixed on some of these sessions. An estimate without knowing what was said gave 86%: do not trust it
 - On all 20 sessions, 19% of the actions came within 300 ms of the word, for a target of 90%
+- GigaAM against TinyASR in French, on the computer. On the 17 training sessions (53 commands, 2 runs), with the app as it is now (D95, D98): 79% of the commands right for TinyASR, 69% for GigaAM, 60% for GigaAM with punctuation. Wrong actions: 5% of those that ran, against 0%. The right action comes 0.15 to 0.2 s later with GigaAM. Computing: 17% of the time against 70%. The rules were fixed on what TinyASR writes in some of these sessions, which favours it. On the 20 noisy French recordings (7 commands, 4 runs), TinyASR in low CPU mode had 100%, GigaAM 75% and 71%
 - The 3 test sessions are still to be written down by the user, with `cad label` (D93)
 - The app now also saves how long it waited for a silence (`waited_ms`), to separate it from speech. Not on the Pixel yet
 - First result, low CPU mode (D81), 30 noisy recordings on the computer: without it, the right action comes about 200 ms earlier, with as many right commands (10 of 11), but computing goes from 13% to 21% of the time. To be confirmed on the Pixel, where the normal mode fell behind during long talk
@@ -122,7 +123,7 @@ Built on the emulator, then tried by the user on the phone.
 - Extra words: other people's words and misheard ones. Each version was given only the recordings of its language
 - Removing noise makes TinyASR worse. Keeping only the user's voice helps, but VoxLock is far too heavy for the Pixel
 
-- Left: the Lab (D84), then the delays, the choice of the speech model on the user's voice, and the targets (D45)
+- Left: the delays and the targets (D45), with stage 4
 - Then: sort the saved sentences (Q12) and split them between test and training (D75)
 
 **Done when:** the user has tried it, the delay is measured, and we know how to handle words that change.
@@ -151,7 +152,46 @@ Built on the emulator, then tried by the user on the phone.
 
 If a test score is too low, we add new practice sentences for the weak actions (the score shows which) instead of reading the test mistakes.
 
-## 4. The other actions in the app
+## 4. Better speech, without training
+
+In this order, each change measured with `cad`, on the computer then on the Pixel (D94):
+
+1. **One language** (D95): the setting, and only that model loaded. Low CPU mode (D81) is removed, because the Pixel keeps up during long talk without it (D98)
+2. **Corrections that the user can see** (D96): "J-mail → Gmail". The similarity of D78 also knows that "ai" sounds like "e" in French, so "Jmel" and "jumelle" open Gmail, without a list of special cases. No guessing when "ouvre" itself is misheard: "ou en France ?" would open France identité
+3. **Fewer misheard words,** each kept only if it helps: whole phrases given to TinyASR as hints ("ouvre Reddit"), a smaller window listened to again, Android's noise filter, a light check of the owner's voice (Q14)
+
+**Points 1 and 2 are built (2026-12-27),** checked on the emulator, then on the Pixel:
+
+| 30 noisy recordings, 4 runs, on the computer | Both languages, low CPU (before) | One, low CPU | One, normal mode (the app now) |
+|---|---|---|---|
+| French: commands right, of 7 | 7 | 7 | 7 |
+| French: right action, compared with before | | same | 208 ms earlier |
+| English: commands right, of 4 | 3 | 2 or 3 | 3 |
+| English: right action, compared with before | | same | 150 ms earlier, not in every run |
+| Computing, share of the time | 12% | 6% | 10% |
+
+- One language alone only halves the computing. The action comes earlier only without low CPU mode
+- The computing figures were measured on a quiet computer. Those of `results/lab.jsonl` are too high for these runs: another test was running. To repeat
+- Sessions of the training set, today's rules on the texts of the phone: 37 of 53 commands run instead of 35, and 37 of 39 actions are right. One wrong action opens Gmail twice, the other is "ferme" heard just after a command
+- "Ouvre la porte", "ouvre le frigo" and 11 other phrases that are not about an app open nothing
+- The practice and test sets did not change: no wrong action
+
+**On the Pixel 6a,** one training session with 32 s of non-stop talk, played from a file:
+
+| | Both languages, low CPU (before) | French, low CPU | French, normal mode, 2 runs (the app now) |
+|---|---|---|---|
+| At worst, behind the sound | 1.2 s | 0.4 s | 0.3 s |
+| More than 300 ms behind | 35% | 13% | 5 to 6% |
+| Speech, share of the time | 69% | 33% | 50% |
+| Commands right, of 7 | 86% | 86% | 71%: "descends" is missed |
+
+The 17 training sessions on the computer, 3 runs: 80% of the commands in normal mode, 77% in low CPU mode, and the action 148 ms earlier. The target is 85%. "Ouvre Reddit" becomes "ouvre beat" or "ouvre vite" on the Pixel: the verb is now heard, not the name.
+
+**Needs:** the user's quiet recordings before point 3.
+
+**Done when:** each change is measured and kept or removed, and we know whether v1 has to start with fine-tuning (D97).
+
+## 5. The other actions in the app
 
 In this order, each tried on the emulator before the next:
 
@@ -165,13 +205,13 @@ The replay cannot test sensitive screens, so they are checked by hand.
 
 **Done when:** every action in [actions.md](../design/actions.md) works on both emulators, in both languages.
 
-## 5. OCR
+## 6. OCR
 
 Read the text in the screen image, only when the words match nothing in the UI tree (D44).
 
 **Done when:** the two `needs_ocr` test sentences work, and normal commands are not slower.
 
-## 6. Full test (Pixel 6a)
+## 7. Full test (Pixel 6a)
 
 - The user talks to the app in real use, in French then English
 - Measure delay, memory, and mistakes with a real microphone
@@ -181,4 +221,4 @@ Read the text in the screen image, only when the words match nothing in the UI t
 
 ## Order
 
-1 to 6, one after the other. Only the practice set and the French rules (stage 3) can start earlier, while waiting for the phone.
+1 to 7, one after the other. Only the practice set and the French rules (stage 3) can start earlier, while waiting for the phone.

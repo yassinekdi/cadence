@@ -13,6 +13,7 @@ RATE = 16000
 SILENCE = 3       # seconds after the recording, as in the app
 WORKERS = max(1, (os.cpu_count() or 2) // 2)   # one per real core
 PARTS = 3         # the clips are split, so that no core waits long for the last ones
+SOON = 6          # seconds
 SHIFT = 0.07      # seconds added before each new run
 NUMBERS = {"fr": {"1": "une", "10": "dix", "12": "douze", "20": "vingt", "40": "quarante"}, "en": {"10": "ten", "12": "twelve", "20": "twenty"}}
 SAME = [("whats app", "whatsapp"), ("what's app", "whatsapp"), ("you tube", "youtube"), ("vas y", "vasy"), ("i'll", "i will")]
@@ -104,7 +105,8 @@ def act(version, heard, clips):
 
 def judge(version, clip, h):
     """Adds to h when each word and each expected action came, and the wrong actions."""
-    language = version["speech"]["languages"].index(clip["lang"]) if clip["lang"] in version["speech"]["languages"] else None
+    languages = version["speech"]["languages"]
+    language = 0 if languages == ["auto"] else languages.index(clip["lang"]) if clip["lang"] in languages else None
     said, final, texts = words(clip["text"], clip["lang"]), [], []
     since = {}
     for e in h.pop("events"):
@@ -123,7 +125,9 @@ def judge(version, clip, h):
     h["texts"], h["words"], h["said"] = texts, since, len(said)
 
     known = lambda a: a["action"] in version["rules"]["actions"]
-    same = lambda a, s: a["action"] == s["action"] and a.get("name") == s.get("name")
+    plain = lambda a: (a["action"], (a.get("name") or "").replace("\xa0", " "))
+    # In a long session, an action also has to come soon after its command
+    same = lambda a, s: plain(a) == plain(s) and ("at" not in a or -1 <= s["at"] - a["at"] <= SOON)
     left = [a for a in clip["expect"] if known(a)]
     h["expected"], h["right"], h["wrong"] = len(left), {}, []
     for s in h["steps"]:
@@ -132,7 +136,7 @@ def judge(version, clip, h):
         match = next((a for a in left if same(a, s)), None)
         if match:
             left.remove(match)
-            h["right"][f"{s['action']} {s.get('name') or ''}".strip()] = s["at"]
+            h["right"][f"{clip['expect'].index(match)} {s['action']}"] = s["at"]
         elif not any(same(a, s) for a in clip.get("also_fine", [])):
             h["wrong"].append(s)
 
@@ -155,9 +159,17 @@ def gaps(first, other, key):
     return [[b[k] - a[k] for k in a.keys() & b.keys() if k[1] == run] for run in sorted({h["run"] for h in first})]
 
 
+def understood(clips, versions):
+    """The recordings in a language that every version listens to (D95), so that all are compared on the same ones."""
+    left = [c for c in clips if all({c["lang"], "auto"} & {*v["speech"]["languages"]} for v in versions)]
+    if not left:
+        raise store.Problem("These versions have no language in common: compare them separately")
+    return left
+
+
 def run(versions, set_name, runs, progress=lambda done, total: None):
     """{version name: heard}, and the lines for the history."""
-    clips = store.recordings(set_name)
+    clips = understood(store.recordings(set_name), versions)
     if not (store.LAB / "apps.json").exists():
         raise store.Problem(f"The list of apps is missing: {store.LAB / 'apps.json'}")
     for v in versions:
@@ -171,10 +183,12 @@ def run(versions, set_name, runs, progress=lambda done, total: None):
         with ProcessPoolExecutor(WORKERS) as pool:
             jobs = {pool.submit(listen, v, clips[part::PARTS], r): (v["name"], r) for v, r in todo for part in range(PARTS)}
             for done, job in enumerate(as_completed(jobs), 1):
-                new.setdefault(jobs[job], []).extend(job.result()[1])
+                name, r = jobs[job]
+                parts = new.setdefault((name, r), [])
+                parts.append(job.result()[1])
+                if len(parts) == PARTS:   # kept at once: some models are slow, and nothing is lost if it is stopped
+                    store.save(folders[name] / f"{r}.json", [h for part in parts for h in part])
                 progress(done, total)
-    for (name, r), out in new.items():
-        store.save(folders[name] / f"{r}.json", out)
     for v in alone:
         with ProcessPoolExecutor(1) as pool:   # its own process, to free the model after
             store.save(folders[v["name"]] / "computing.json", pool.submit(computing, v, clips).result())
@@ -192,8 +206,8 @@ def run(versions, set_name, runs, progress=lambda done, total: None):
     now = datetime.now()
     run_id = now.strftime("%Y%m%d-%H%M%S")
     (store.LAB / f"{run_id}.json").write_text(json.dumps(heard, ensure_ascii=False))
-    folder = Path(clips[0]["sound"]).parent
-    data = store.digest(folder / "clips.json", folder / "expected.json", store.LAB / "apps.json", *(c["sound"] for c in clips))
+    said = json.dumps([{k: v for k, v in c.items() if k != "sound"} for c in clips], sort_keys=True)
+    data = hashlib.sha256((said + store.digest(store.LAB / "apps.json", *(c["sound"] for c in clips))).encode()).hexdigest()[:10]
     code = store.code()
     lines = [{"run": run_id, "date": now.isoformat(timespec="minutes"), "version": v["name"],
               "settings": {k: v[k] for k in ("speech", "rules")}, "code": code,

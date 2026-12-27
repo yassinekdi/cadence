@@ -1,9 +1,9 @@
-about = "The app as it is on the phone: low CPU mode on"
+about = "The app as it is on the phone, in French"
 
 [speech]
 model = "tinyasr"
-languages = ["fr", "en"]
-low_cpu = true    # D81. The app sets it in app/phone/src/main/cpp: change both
+languages = ["fr"]
+low_cpu = false   # D98. The app sets it in app/phone/src/main/cpp: change both
 
 [rules]
 kind = "kotlin"   # app/rules

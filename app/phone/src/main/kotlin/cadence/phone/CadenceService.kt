@@ -19,6 +19,8 @@ class CadenceService : AccessibilityService() {
     private var listener: Listener? = null
     private lateinit var apps: Apps
     private var listening = false
+    /** Kept here: Android forgets a listener that nobody holds. */
+    private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == Language.KEY) listener?.load() }
 
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { listener?.stop("locked") }   // never while locked (D32)
@@ -35,6 +37,7 @@ class CadenceService : AccessibilityService() {
         display = Display(this) { if (listening) listener?.stop("tapped") else start() }
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         registerReceiver(play, IntentFilter("cadence.PLAY"), "android.permission.DUMP", null, RECEIVER_EXPORTED)
+        Language.settings(this).registerOnSharedPreferenceChangeListener(changed)
     }
 
     private fun start(recording: File? = null) {
@@ -73,15 +76,18 @@ class CadenceService : AccessibilityService() {
             "scroll_down" -> scroll(down = true)
             "scroll_up" -> scroll(down = false)
         }
-        if (answer.reason == "app_not_found") {
-            val french = Tiny.LANGUAGES[step.language] == "fr"
-            mainExecutor.execute { display?.say((if (french) "Application introuvable : " else "App not found: ") + answer.name) }
+        val line = when {
+            answer.reason == "app_not_found" -> Language.texts(this).getString(R.string.app_not_found, answer.name)
+            answer.heard != null -> "${answer.heard} → ${answer.app}"   // corrected (D96)
+            else -> return
         }
+        mainExecutor.execute { display?.say(line) }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         on = false
         if (display != null) { unregisterReceiver(screenOff); unregisterReceiver(play) }
+        Language.settings(this).unregisterOnSharedPreferenceChangeListener(changed)
         listener?.close(); display?.remove(); listener = null; display = null
         return super.onUnbind(intent)
     }

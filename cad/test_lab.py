@@ -3,7 +3,9 @@ import json, tempfile, unittest
 from pathlib import Path
 from .label import parts, within
 from .phone import compare, delays, missed, read, state
-from .lab import found, gaps, judge, score, words
+from .speech import Growing
+from .lab import found, gaps, judge, score, understood, words
+from .store import Problem
 
 VERSION = {"speech": {"languages": ["fr", "en"]}, "rules": {"actions": ["open_app", "go_back"]}}
 PIECE = 0.02
@@ -43,14 +45,34 @@ class Lab(unittest.TestCase):
         clip = {**self.clip, "expect": self.clip["expect"] + [{"action": "call", "contact": "Paul"}], "also_fine": [{"action": "open_app", "name": "Drive"}]}
         h = heard([], [step("Drive", 1), step("Chrome", 2), step("Chrome", 3), step("x", 3, "app_not_found", "CANNOT")])
         judge(VERSION, clip, h)
-        self.assertEqual((h["expected"], h["right"], [w["at"] for w in h["wrong"]]), (1, {"open_app Chrome": 2}, [3]))
+        self.assertEqual((h["expected"], h["right"], [w["at"] for w in h["wrong"]]), (1, {"0 open_app": 2}, [3]))
         s = score([h, {**h, "run": 1, "right": {}}])
         self.assertEqual((s["commands"], s["commands_right"], s["wrong_actions"]), (1, [1, 0], [1, 1]))
+
+    def test_the_same_command_twice(self):
+        back = lambda at: {"action": "go_back", "at": at}
+        h = heard([], [step(None, 1.5, "go_back"), step(None, 4, "go_back"), step(None, 30, "go_back")])
+        judge(VERSION, {**self.clip, "expect": [back(1), back(3), back(5)]}, h)
+        self.assertEqual((h["right"], len(h["wrong"])), ({"0 go_back": 1.5, "1 go_back": 4}, 1))   # the last one came too late
+
+    def test_growing_text(self):
+        g = Growing()
+        texts = ["", "ou", "ouvre g", "ouvre gmail"] + ["ouvre gmail"] * 40 + ["ouvre gmail retour"]
+        events = [(e["type"], " ".join(w["text"] for w in e["words"])) for t in texts for e in g.update(t)]
+        self.assertEqual(events, [("partial", "ou"), ("commit", "ouvre"), ("partial", "g"), ("partial", "gmail"), ("commit", "gmail"), ("partial", "retour")])
 
     def test_gaps_only_compare_what_both_got(self):
         a = [{"id": "a", "run": 0, "words": {0: 1.0, 1: 2.0}}, {"id": "a", "run": 1, "words": {0: 1.0}}]
         b = [{"id": "a", "run": 0, "words": {0: 1.5}}, {"id": "a", "run": 1, "words": {0: 0.5}}]
         self.assertEqual(gaps(a, b, "words"), [[0.5], [-0.5]])
+
+
+    def test_only_recordings_that_every_version_understands(self):
+        clips, one = [{"id": "a", "lang": "fr"}, {"id": "b", "lang": "en"}], lambda *l: {"speech": {"languages": list(l)}}
+        self.assertEqual([c["id"] for c in understood(clips, [one("fr", "en"), one("en")])], ["b"])
+        self.assertEqual(len(understood(clips, [one("fr", "en"), one("auto")])), 2)
+        with self.assertRaises(Problem):
+            understood(clips, [one("fr"), one("en")])
 
 
 class Phone(unittest.TestCase):

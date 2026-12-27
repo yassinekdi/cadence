@@ -35,7 +35,7 @@ class Hearing(languages: Int) {
 
     fun hear(audio: FloatArray) = level.hear(audio)
 
-    /** TinyASR writes every 0.64 s while someone talks (D81), so 0.5 s without a new text is a pause only if it got quieter. */
+    /** TinyASR may write only every 0.64 s while someone talks, so 0.5 s without a new text is a pause only if it got quieter. */
     fun heard(time: Double) = texts.map { t ->
         val still = time - t.spoke
         Heard(t.words.map { it.text }, still >= LONG_PAUSE || still >= Sentence.PAUSE && level.quiet)

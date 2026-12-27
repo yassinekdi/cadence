@@ -1,0 +1,10 @@
+about = "The app as it is on the phone, in English"
+
+[speech]
+model = "tinyasr"
+languages = ["en"]
+low_cpu = false   # D98. The app sets it in app/phone/src/main/cpp: change both
+
+[rules]
+kind = "kotlin"   # app/rules
+actions = ["open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"]

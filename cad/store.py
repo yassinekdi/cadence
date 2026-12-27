@@ -9,6 +9,7 @@ HISTORY = REPO / "results" / "lab.jsonl"    # scores only: in git
 VERSIONS = REPO / "versions"
 SETS = {"noisy": "audio-user-noisy", "quiet": "audio-user-quiet"}
 
+SESSIONS = HOME / "collected/labels.json"
 RULES = f"{REPO}/app/replay/build/install/replay/lib/*"    # the Kotlin rules, for java -cp
 
 
@@ -28,11 +29,15 @@ def version(name):
 
 
 def recordings(name):
-    """The clips of a set, each with its folder and the expected actions."""
-    folder = HOME / SETS.get(name, name)
-    if name not in SETS or not (folder / "clips.json").exists():
-        ready = [s for s, f in SETS.items() if (HOME / f / "clips.json").exists()]
+    """The clips of a set, each with the expected actions. "sessions": the training sessions of the phone that are written down (D93)."""
+    ready = [s for s, f in SETS.items() if (HOME / f / "clips.json").exists()] + (["sessions"] if SESSIONS.exists() else [])
+    if name not in ready:
         raise Problem(f"No recordings called {name}. There is: {', '.join(ready)}")
+    if name == "sessions":
+        return [{"id": n, "lang": "fr", "sound": str(SESSIONS.parent / f"{n}.wav"), "text": " ".join(c["said"] for c in x["commands"]),
+                 "expect": [{**c["expect"], "at": c["at"]} for c in x["commands"]]}
+                for n, x in json.loads(SESSIONS.read_text()).items() if x.get("done", True)]
+    folder = HOME / SETS[name]
     if not (folder / "expected.json").exists():
         raise Problem(f"The expected actions are missing: {folder / 'expected.json'}")
     expected = json.loads((folder / "expected.json").read_text())

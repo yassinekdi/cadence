@@ -1,6 +1,6 @@
 # User experience
 
-Status: approved (D19 to D34, D67 to D69).
+Status: approved (D19 to D34, D67 to D69, D95, D96).
 
 **Principle:** the user talks and sees the phone act. The action itself is the feedback. Cadence stays as hidden as possible: only the bubble, the glow and, when needed, one short line of text (D67, D69).
 
@@ -8,7 +8,7 @@ It must be easy even for elderly people (D24).
 
 ## v0 setup screen
 
-One plain screen: the missing permissions, each with a button to the right setting, and the list of commands (D34). The guided setup comes later (Q8).
+One plain screen: the missing permissions, each with a button to the right setting, the language, and the list of commands (D34). The guided setup comes later (Q8).
 
 Below, a switch, off by default: "Help improve Cadence". When it is on, what Cadence hears is saved on the phone (D74), except while a password field is on screen (D32).
 
@@ -26,7 +26,7 @@ The phone acts only on sentences that are clearly commands and silently ignores 
 
 ## Languages
 
-The user speaks English or French at any time, one language per sentence. The phone works it out by itself, with nothing to set (D33).
+The user chooses French or English on the setup screen. By default, it is the phone's language. Cadence then understands that language only, and its messages use it too (D95). App names work in both: "ouvre Camera".
 
 ## Pauses
 
@@ -38,6 +38,7 @@ Commands that are already clear run without waiting. The others wait about 0.5 s
 |---|---|
 | Listening | A soft glow on the edge of the screen. No live transcription (D19) |
 | Action done | Nothing. To undo it, say "undo" |
+| App name corrected | The app opens at once, with one line for 3 seconds: "J-mail → Gmail" (D96) |
 | Several contacts match | The phone's own contact search, opened on the name (D67) |
 | Confirmation needed | The real screen, ready for the last step (dialer open on Marie, SMS written), with a short question that names the action: "Call?" / "Send?", "Appeler ?" / "Envoyer ?" (D29) |
 | Not possible (CANNOT) | One line with what was understood: "No contact: Marie" |

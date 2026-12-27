@@ -56,6 +56,17 @@ class SentenceTest {
         }
         assertEquals(listOf("?fenêtre"), hear("Ouvre la fenêtre", paused = true))
     }
+    @Test fun `a corrected name says what was heard`() {
+        fun heard(fr: String) = sentence.hear(listOf(Heard(fr.split(" "), true)), apps).map { it.answer.app to it.answer.heard }.also { sentence.end() }
+        assertEquals(listOf("Gmail" to "J-mail"), heard("Ouvre J-mail."))
+        assertEquals(listOf("Gmail" to "jumelle"), heard("Ouvre jumelle."))
+        assertEquals(listOf("Gmail" to "Jmel"), heard("Ouvre Jmel."))
+        assertEquals(listOf("Yahoo\u00a0Mail" to "Yahou"), heard("Ouvre Yahou."))
+        assertEquals(listOf("Gmail" to null), heard("Ouvre Gmail."))
+        assertEquals(listOf("Yahoo\u00a0Mail" to null), heard("Ouvre Yahoo."))
+        assertEquals(emptyList(), heard("Va dans jumelle."))
+        assertEquals(emptyList(), heard("Il a une jumelle."))
+    }
     @Test fun `missed commands are counted, talk is not`() {
         hear("Il pleut. Ouvre machin.")
         assertEquals(1, sentence.tries)

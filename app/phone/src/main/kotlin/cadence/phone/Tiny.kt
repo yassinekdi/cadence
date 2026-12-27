@@ -6,49 +6,48 @@ import cadence.rules.Spoken
 import org.json.JSONArray
 import java.io.File
 
-/** TinyASR: one session per language, both fed with the same audio. All calls from one thread. */
-class Tiny(context: Context) {
-    private val models: List<Long>
-    private var sessions = emptyList<Long>()
-    var hearing = Hearing(LANGUAGES.size); private set
+/** TinyASR in one language: two models at once are too slow (D95). All calls from one thread. */
+class Tiny(context: Context, val language: String) {
+    private val model: Long
+    private var session = 0L
+    var hearing = Hearing(1); private set
 
     init {
         val threads = pin()
         // TinyASR reads real files, not files inside the app package
-        val files = listOf("fr-de.tzf", "en-ru-uk.tzf", "silero_vad.onnx").map { name ->
+        val files = listOf(FILES.getValue(language), "silero_vad.onnx").map { name ->
             File(context.filesDir, name).also { file ->
                 val size = context.assets.openFd(name).use { it.length }
                 if (file.length() != size) context.assets.open(name).use { from -> file.outputStream().use { from.copyTo(it) } }
             }.path
         }
-        models = LANGUAGES.indices.map { load(files[it], files[2], threads.coerceAtLeast(1)) }
+        model = load(files[0], files[1], threads.coerceAtLeast(1))
     }
 
     fun start() {
-        sessions = LANGUAGES.indices.map { open(models[it], LANGUAGES[it]) }
-        hearing = Hearing(LANGUAGES.size)
+        session = open(model, language)
+        hearing = Hearing(1)
     }
 
-    fun stop() { sessions.forEach(::close); sessions = emptyList() }
+    fun stop() { if (session != 0L) close(session); session = 0L }
+
+    /** Frees the memory. Nothing can be called after. */
+    fun unload() { stop(); unload(model) }
 
     /** [time]: seconds of audio so far, this piece included. True if a text changed. */
     fun feed(audio: FloatArray, time: Double): Boolean {
-        var changed = false
         hearing.hear(audio)
-        sessions.forEachIndexed { i, session ->
-            val text = hearing.texts[i]
-            val before = text.words.map { it.text }
-            val events = JSONArray(String(push(session, audio), Charsets.UTF_8))
-            for (e in 0 until events.length()) {
-                val event = events.getJSONObject(e)
-                when (event.getString("type")) {
-                    "commit" -> text.commit(words(event.getJSONArray("words")))
-                    "partial" -> text.guess(words(event.getJSONArray("open")) + words(event.getJSONArray("tail")), time)
-                }
+        val text = hearing.texts[0]
+        val before = text.words.map { it.text }
+        val events = JSONArray(String(push(session, audio), Charsets.UTF_8))
+        for (e in 0 until events.length()) {
+            val event = events.getJSONObject(e)
+            when (event.getString("type")) {
+                "commit" -> text.commit(words(event.getJSONArray("words")))
+                "partial" -> text.guess(words(event.getJSONArray("open")) + words(event.getJSONArray("tail")), time)
             }
-            changed = changed || before != text.words.map { it.text }
         }
-        return changed
+        return before != text.words.map { it.text }
     }
 
     private fun words(a: JSONArray) = (0 until a.length()).flatMap { i ->
@@ -57,10 +56,12 @@ class Tiny(context: Context) {
     }
 
     companion object {
-        val LANGUAGES = listOf("fr", "en")
+        private val FILES = mapOf("fr" to "fr-de.tzf", "en" to "en-ru-uk.tzf")
+        val LANGUAGES = FILES.keys.toList()
         init { System.loadLibrary("tiny") }
         @JvmStatic private external fun pin(): Int
         @JvmStatic private external fun load(model: String, vad: String, threads: Int): Long
+        @JvmStatic private external fun unload(model: Long)
         @JvmStatic private external fun open(models: Long, language: String): Long
         @JvmStatic private external fun push(session: Long, audio: FloatArray): ByteArray
         @JvmStatic private external fun close(session: Long)

@@ -37,7 +37,10 @@ internal fun likenessKey(s: String): String {
     return key.replace(DOUBLE, "$1")
 }
 private val LIKE = listOf("ph" to "f", "ou" to "u", "oo" to "u", "w" to "u", "y" to "i", "qu" to "k", "c" to "k", "ge" to "je",
-    "gi" to "ji", "gm" to "jim", "h" to "")
+    "gi" to "ji", "gm" to "jim", "jm" to "jim", "h" to "")
+
+/** The same, for French ears: "Gmail", "Jmel" and "jumelle" get close. */
+internal fun frenchLikenessKey(key: String) = key.replace("ai", "e")
 
 /** 1 minus the share of letters to change, add or remove. */
 internal fun alike(a: String, b: String): Double {

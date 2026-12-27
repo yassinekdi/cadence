@@ -2,23 +2,27 @@ package cadence.phone
 
 import android.Manifest.permission.RECORD_AUDIO
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 
-/** The permissions, each with its button, and the commands (D34). */
+/** The permissions, each with its button, the language, and the commands (D34, D95). Written in the chosen language. */
 class SetupActivity : Activity() {
     private var asked = false
+    private lateinit var words: Context
 
     override fun onCreate(state: Bundle?) { super.onCreate(state); actionBar?.hide() }
     override fun onResume() { super.onResume(); show() }
     override fun onRequestPermissionsResult(code: Int, names: Array<String>, results: IntArray) = show()
 
     private fun show() {
+        words = Language.texts(this)
         val space = (24 * resources.displayMetrics.density).toInt()
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(space, space * 3, space, space) }
         page.addView(text(R.string.app_name, 32f))
@@ -30,9 +34,10 @@ class SetupActivity : Activity() {
             asked = true
         })
         page.addView(row(R.string.accessibility, CadenceService.on) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        page.addView(languages())
         if (BuildConfig.COLLECT) {
             page.addView(Switch(this).apply {
-                setText(R.string.improve)
+                text = words.getString(R.string.improve)
                 setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)
                 textSize = 20f
                 setPadding(0, space * 2, 0, space / 2)
@@ -46,9 +51,25 @@ class SetupActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(page) })
     }
 
+    private fun languages() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = (72 * resources.displayMetrics.density).toInt()
+        addView(text(R.string.language, 20f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(RadioGroup(context).apply {
+            for ((language, name) in listOf("fr" to "Français", "en" to "English")) addView(RadioButton(context).apply {
+                id = View.generateViewId()
+                text = name
+                textSize = 20f
+                minimumHeight = (56 * resources.displayMetrics.density).toInt()
+                isChecked = language == Language.chosen(context)
+                setOnClickListener { Language.choose(context, language); show() }
+            })
+        })
+    }
+
     private fun text(id: Int, size: Float) = TextView(this).apply {
         setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)   // the darkest text
-        setText(id)
+        text = words.getString(id)
         textSize = size
     }
 
@@ -56,6 +77,6 @@ class SetupActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = (72 * resources.displayMetrics.density).toInt()
         addView(text(name, 20f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        addView(if (allowed) text(R.string.allowed, 18f) else Button(context).apply { setText(R.string.allow); textSize = 18f; setOnClickListener { ask() } })
+        addView(if (allowed) text(R.string.allowed, 18f) else Button(context).apply { text = words.getString(R.string.allow); textSize = 18f; setOnClickListener { ask() } })
     }
 }

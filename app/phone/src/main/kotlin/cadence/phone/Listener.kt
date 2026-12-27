@@ -16,14 +16,25 @@ import kotlin.math.min
 class Listener(private val context: Context, private val apps: Apps, private val run: (Step) -> Unit,
     private val look: () -> OnScreen?, private val ended: () -> Unit) {
     private val worker = Executors.newSingleThreadExecutor()
-    private lateinit var tiny: Tiny
+    private var loaded: Tiny? = null
+    private val tiny get() = loaded!!
     private val files = context.getExternalFilesDir(null)
     /** Null when nothing may be saved (D74). */
     private var saver: Saver? = null
     @Volatile private var listening = false
     @Volatile private var ending = ""
 
-    init { worker.execute { tiny = Tiny(context); apps.load() } }
+    init { load(); worker.execute { apps.load() } }
+
+    /** Loads the chosen language, if it is not already. After the current listening, never during. */
+    fun load() = worker.execute {
+        val language = Language.chosen(context)
+        if (loaded?.language != language) {
+            loaded?.unload()   // first: both at once would take twice the memory
+            loaded = null
+            loaded = Tiny(context, language)
+        }
+    }
 
     /** [recording]: a WAV file to hear instead of the microphone, for tests. */
     fun start(recording: File? = null) {
@@ -59,12 +70,12 @@ class Listener(private val context: Context, private val apps: Apps, private val
         var lastCommand = 0.0
         /** When the audio started. The smallest value is the right one: the others include waiting. */
         var origin = Double.MAX_VALUE
-        var wasPaused = listOf(false, false)
+        var wasPaused = listOf(false)
         var tries = 0
         /** Computing time since the last text, to know what makes the phone late. */
         var speechMs = 0.0
         tiny.start()
-        write("start", "apps" to JSONObject(apps.list.associate { it.name to it.also }))
+        write("start", "language" to tiny.language, "apps" to JSONObject(apps.list.associate { it.name to it.also }))
         try {
             while (listening && source.read(piece)) {
                 samples += PIECE
@@ -82,7 +93,7 @@ class Listener(private val context: Context, private val apps: Apps, private val
                     val decided = now()
                     if (changed) {
                         write("text", "at" to time, "late_ms" to recognized - origin - time * 1000, "speech_ms" to speechMs,
-                            "rules_ms" to decided - recognized, "fr" to heard[0].words.joinToString(" "), "en" to heard[1].words.joinToString(" "))
+                            "rules_ms" to decided - recognized, *texts(heard[0].words))
                         speechMs = 0.0
                     }
                     if (sentence.tries > tries) lastCommand = time   // a missed command also counts (D79)
@@ -119,13 +130,16 @@ class Listener(private val context: Context, private val apps: Apps, private val
         for (r in ran) {
             val s = r.step
             val spoken = tiny.hearing.texts[s.language].words.getOrNull(s.words - 1)?.let { origin + it.end * 1000 }
-            write("step", "answer" to (s.answer.action ?: s.answer.reason), "name" to (s.answer.app ?: s.answer.name),
-                "language" to Tiny.LANGUAGES[s.language], "at_pause" to s.paused, "waited_ms" to r.waited,
+            write("step", "answer" to (s.answer.action ?: s.answer.reason), "name" to (s.answer.app ?: s.answer.name), "heard" to s.answer.heard,
+                "language" to tiny.language, "at_pause" to s.paused, "waited_ms" to r.waited,
                 "word_to_text_ms" to spoken?.let { r.recognized - it }, "text_to_decision_ms" to r.decided - r.recognized,
                 "decision_to_action_ms" to r.acted - r.decided, "total_ms" to spoken?.let { r.acted - it })
         }
         ran.clear()
     }
+
+    /** Both languages, as in the sessions saved before D95. The one that is not used stays empty. */
+    private fun texts(words: List<String>) = Tiny.LANGUAGES.map { it to if (it == tiny.language) words.joinToString(" ") else "" }.toTypedArray()
 
     private fun now() = SystemClock.elapsedRealtimeNanos() / 1e6
 

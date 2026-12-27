@@ -1,0 +1,10 @@
+about = "The app before D95: French and English at once"
+
+[speech]
+model = "tinyasr"
+languages = ["fr", "en"]
+low_cpu = true
+
+[rules]
+kind = "kotlin"   # app/rules
+actions = ["open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"]

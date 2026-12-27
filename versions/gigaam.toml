@@ -1,0 +1,11 @@
+about = "GigaAM instead of TinyASR, without punctuation"
+
+[speech]
+model = "gigaam"
+languages = ["auto"]
+delay_ms = 320
+punctuation = false
+
+[rules]
+kind = "kotlin"   # app/rules
+actions = ["open_app", "go_back", "go_home", "scroll_down", "scroll_up", "stop"]

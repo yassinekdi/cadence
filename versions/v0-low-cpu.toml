@@ -1,9 +1,9 @@
-about = "v0 with low CPU mode off"
+about = "v0 with low CPU mode on"
 
 [speech]
 model = "tinyasr"
-languages = ["fr", "en"]
-low_cpu = false
+languages = ["fr"]
+low_cpu = true
 
 [rules]
 kind = "kotlin"   # app/rules
