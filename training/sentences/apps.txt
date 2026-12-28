@@ -1,0 +1,252 @@
+# Popular apps for the generated voices (step3.md, section 3). Public knowledge, not the list from the user's phone.
+# * : always in training, because the trial tests the name, it is said everywhere in ordinary French, or it is an ordinary word or a first name.
+#     make_sentences.py keeps 20 of the others out of training
+* WhatsApp
+* Messenger
+Telegram
+* Signal
+Snapchat
+* Instagram
+* Facebook
+* TikTok
+* Twitter
+* Threads
+Bluesky
+Mastodon
+Reddit
+* Discord
+Pinterest
+LinkedIn
+BeReal
+* Twitch
+Tumblr
+Viber
+WeChat
+Skype
+* Zoom
+Microsoft Teams
+Google Meet
+* Slack
+* YouTube
+YouTube Music
+* Netflix
+Disney Plus
+Prime Video
+Canal Plus
+Molotov
+TF1 Plus
+France TV
+M6 Plus
+* Arte
+Crunchyroll
+Paramount Plus
+Apple TV
+ADN
+Rakuten TV
+OCS
+VLC
+* Plex
+Spotify
+Deezer
+SoundCloud
+Shazam
+Apple Music
+Qobuz
+Audible
+Radio France
+RadioPlayer
+Bandcamp
+* Google
+* Chrome
+Firefox
+* Opera
+* Brave
+Ecosia
+Qwant
+DuckDuckGo
+Gmail
+Outlook
+Proton Mail
+Yahoo Mail
+Google Maps
+Google Drive
+Google Photos
+Google Agenda
+Google Traduction
+Google Docs
+Google Keep
+Google Lens
+Google Home
+Waze
+Citymapper
+Mappy
+Komoot
+AllTrails
+Moovit
+Uber
+Uber Eats
+* Bolt
+Heetch
+BlaBlaCar
+SNCF Connect
+Trainline
+Ouigo
+FlixBus
+Île-de-France Mobilités
+Bonjour RATP
+* Lime
+Vélib
+Too Good To Go
+Deliveroo
+Just Eat
+Marmiton
+Jow
+Yuka
+Open Food Facts
+McDo Plus
+Burger King
+Starbucks
+Carrefour
+Leclerc
+Lidl Plus
+Auchan
+Intermarché
+Monoprix
+* Picard
+Doctolib
+Ameli
+Santé.fr
+Qare
+Livi
+* Clue
+* Flo
+* La Poste
+Colissimo
+Mondial Relay
+Vinted
+* Leboncoin
+* Amazon
+AliExpress
+Shein
+Temu
+Zalando
+Cdiscount
+Fnac
+Darty
+Ikea
+Decathlon
+Leroy Merlin
+Castorama
+Sephora
+Back Market
+eBay
+Etsy
+Veepee
+SeLoger
+Bien'ici
+PAP
+Airbnb
+* Booking
+Abritel
+Tripadvisor
+TheFork
+Skyscanner
+Kayak
+Air France
+easyJet
+Ryanair
+PayPal
+Lydia
+Revolut
+Boursorama
+Fortuneo
+N26
+Crédit Agricole
+BNP Paribas
+Société Générale
+Crédit Mutuel
+Caisse d'Épargne
+Hello bank
+Trade Republic
+Binance
+Coinbase
+Bankin'
+Tricount
+France Identité
+France Travail
+* Indeed
+Impots.gouv
+Duolingo
+Babbel
+Pronote
+Photomath
+Kahoot
+Quizlet
+Wikipédia
+Strava
+Garmin Connect
+Fitbit
+Nike Run Club
+MyFitnessPal
+Basic-Fit
+Petit Bambou
+Headspace
+* Calm
+* Notion
+Evernote
+Trello
+Todoist
+Dropbox
+OneDrive
+WeTransfer
+Adobe Acrobat
+CamScanner
+CapCut
+Canva
+Lightroom
+* ChatGPT
+* Claude
+Gemini
+Perplexity
+Copilot
+* Mistral
+Le Monde
+Le Figaro
+* Libération
+France Info
+BFM TV
+L'Équipe
+* Météo-France
+Windy
+Flashscore
+OneFootball
+Betclic
+Winamax
+Candy Crush
+Clash Royale
+Clash of Clans
+Brawl Stars
+Pokémon Go
+* Fortnite
+* Minecraft
+* Roblox
+Among Us
+Subway Surfers
+Chess.com
+* Steam
+PlayStation App
+Tinder
+Bumble
+* Hinge
+Fruitz
+* Orange et moi
+SFR et moi
+Free Mobile
+Bouygues Telecom
+Philips Hue
+Bitwarden
+Authenticator
+Kindle
+Goodreads
+Wattpad
+Webtoon
