@@ -48,7 +48,18 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 | About 100 clips of real voices saying app names, from YODAS videos kept out of training | Measure only. The user decides on the doubtful ones |
 | The 120 generated recordings | Not used to judge: training has the same kind of voices |
 
-Once these sets are ready, measure today's model on them: these are the scores to beat.
+**Scores to beat (2026-12-28, today's model, numbers compared in letters, D126):**
+
+| Set | Clips | Right words |
+|---|---|---|
+| `massive-dev` | 1,021 | 90.0% |
+| `massive-final` | 1,010 | 89.8% |
+| `fleurs-dev` | 289 | 92.8% |
+| `fleurs-final` | 676 | 92.1% |
+
+- Two plays of each clip differ by at most 0.25 point, so 2 plays are enough here
+- Speech-MASSIVE has only 1 command per half that today's app knows: it measures right words, not commands
+- The sets are made by `eval/speech/open_sets.py` in `~/cadence-models/audio-<set>`. Still missing: the real voices saying app names
 
 Expected actions for open recordings: what the Kotlin rules do on the true text (`eval/rules.py`). This measures speech alone.
 
@@ -142,7 +153,7 @@ The better of A and B, with the full data and 10,000 to 15,000 steps.
 | Sessions set aside, commands right (scores only) | once labelled | Minimum 85% and better than today, goal 95% (D106) |
 | Wrong actions, of those that ran | about 5% | 5% at most |
 | French right words, quiet / noisy | 89% / 80% | 93% / 85% |
-| FLEURS, right words | measured in stage 2 | At most 0.5 point lost |
+| FLEURS, right words | 92.8% (`dev`), 92.1% (`final`) | At most 0.5 point lost |
 | Time of the right action | | At most 50 ms later |
 
 The minimum decides if we keep the model. Missing the goal is not a failure, and we do not spend more just to reach it. With perfect text, today's rules get 98% of the commands of the training sessions (each command alone, 2026-12-27): nearly all that is missing comes from speech, including the people talking nearby, which training may not solve.
