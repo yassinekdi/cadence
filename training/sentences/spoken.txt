@@ -1,6 +1,6 @@
 # How the generated voices must read the app names that they say badly (docs/plan/step3.md, section 3).
 # name = what the voice reads. The text that TinyASR learns keeps the real name.
-# ? : the user listens to it (training/sentences/listen_names.py). The others follow the same sounds, or only lose a clear mistake.
+# ? : has a clip for the user (training/sentences/listen_names.py), approved on 2026-12-28. The others follow the same sounds, or only lose a clear mistake.
 # Names that are not here are read well as they are, judged on their phonemes only.
 ? WhatsApp = ouatsappe
 ? Messenger = messènjeur
