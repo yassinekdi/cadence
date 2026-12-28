@@ -128,6 +128,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D122 | 2026-12-28 | The second server is `nutristory`, with the same rules and limits as `maystro`: everything in `/root/cadence`, nothing outside it changed or deleted, no Docker cleanup, at most 4 cores and 3 GB of memory, stop under 20 GB of free disk. Refines D121 | An API and a database run there and must never be deleted. A slowdown is acceptable | Active |
 | D123 | 2026-12-28 | In English, when Whisper and GigaAM agree against Cohere, their text is kept. No list of small spoken words, unlike French (D119) | The user listened to 11 of these clips: Whisper was right in 64%, Cohere in 36%, and in 33% of the 6 where Cohere adds words. Dropping them would lose clips where Cohere fails completely in noise | Active |
 | D124 | 2026-12-28 | 100 h of ordinary English **kept** after the check, prepared on `nutristory`. Data only: training English is still not decided. Refines D121 | Same amount as in French (D120). About 1.5 days, measured on the 1 h sample | Active |
+| D125 | 2026-12-28 | FLEURS French: `dev` is used to choose between versions, `test` only for the final score. Speech-MASSIVE is split in two the same way, by sha256 of the clip's number: even to choose, odd for the final score. Completes D102 | A version chosen on a set looks better on it than it really is. A fixed rule means that nobody picks | Active |
 
 ## Open
 

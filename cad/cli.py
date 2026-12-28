@@ -158,7 +158,7 @@ def home(context: typer.Context):
 
 @app.command()
 def run(versions: Annotated[list[str], typer.Argument(help="Files of versions/, without .toml. The others are compared with the first")],
-        recordings: Annotated[str, typer.Option("--on", help="Recordings: noisy, quiet, or sessions (what the phone saved, training only)")] = "noisy",
+        recordings: Annotated[str, typer.Option("--on", help="Recordings: noisy, quiet, sessions (what the phone saved, training only), massive-dev or fleurs-dev. massive-final and fleurs-final: last score only")] = "noisy",
         runs: Annotated[int, typer.Option("--runs", "-n", min=1, max=9, help="How many times each recording is played: one run proves little")] = 4,
         detail: Annotated[bool, typer.Option("--details", "-d", help="Also shows each command")] = False):
     """Play the same recordings to several versions, side by side, and save the scores."""

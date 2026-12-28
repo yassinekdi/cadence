@@ -43,8 +43,8 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 | The user's 17 sessions, 20 French sentences noisy and quiet | Measure only: compare versions and choose between them |
 | About 30 new sentences from the user, before the full run | Measure only |
 | Sessions set aside (4 now) | One final check, scores only. The user labels them with `cad label` (D93) |
-| **Speech-MASSIVE** French, validation part: real people giving commands, 2,033 clips, 2.2 h | Measure only. Its licence is non-commercial (CC BY-NC-SA): never in training, never in git. Split in two: one half to choose checkpoints, the other for the final score |
-| **FLEURS** French (CC BY 4.0) | Checks that ordinary French does not get worse |
+| **Speech-MASSIVE** French, validation part: real people giving commands, 2,033 clips, 2.2 h | Measure only. Its licence is non-commercial (CC BY-NC-SA): never in training, never in git. Split in two (D125): `massive-dev` to choose checkpoints, `massive-final` for the final score |
+| **FLEURS** French (CC BY 4.0) | Checks that ordinary French does not get worse: `fleurs-dev` to choose versions, `fleurs-final` for the final score (D125) |
 | About 100 clips of real voices saying app names, from YODAS videos kept out of training | Measure only. The user decides on the doubtful ones |
 | The 120 generated recordings | Not used to judge: training has the same kind of voices |
 
