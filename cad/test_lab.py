@@ -1,10 +1,11 @@
 """uv run python -m unittest cad.test_lab"""
 import json, tempfile, unittest
 from pathlib import Path
+from . import hear
 from .label import parts, within
 from .phone import compare, delays, missed, read, state
 from .speech import Growing
-from .lab import found, gaps, in_letters, judge, score, scored, understood, words
+from .lab import found, gaps, in_letters, judge, named, score, scored, understood, words
 from .store import Problem
 
 VERSION = {"speech": {"languages": ["fr", "en"]}, "rules": {"actions": ["open_app", "go_back"]}}
@@ -38,6 +39,19 @@ class Lab(unittest.TestCase):
             self.assertEqual(scored(one, "fr"), scored(other, "fr"))
         self.assertNotEqual(scored("6 heures", "fr"), scored("dix heures", "fr"))
         self.assertEqual(scored("Set 10 timers", "en"), words("Set 10 timers", "en"))
+
+    def test_a_name_in_any_spelling(self):
+        for text, names in (("sur Tik Tok hier", ["TikTok"]), ("de chez décathlon", ["Decathlon"]), ("sur Canal+", ["Canal Plus"]), ("d'Airbnb, oui", ["Airbnb"]), ("sur TF 1 plus", ["TF1 Plus"])):
+            self.assertTrue(named(text, names), text)
+        for text, names in (("un youtubeur", ["YouTube"]), ("sur canal", ["Canal Plus"]), ("", ["Uber"])):
+            self.assertFalse(named(text, names), text)
+
+    def test_only_the_name_is_scored(self):
+        clip = {"id": "a", "lang": "fr", "text": "TikTok", "spellings": ["TikTok"], "expect": []}
+        for text, right in (("va sur tik tok", 1), ("va sur le toit", 0)):
+            h = heard([(1, "partial", text)])
+            judge(VERSION, clip, h)
+            self.assertEqual((h["said"], len(h["words"])), (1, right))
 
     def test_found_ignores_other_talk(self):
         self.assertEqual(found(["ouvre", "chrome"], ["il", "pleut", "ouvre", "la", "chrome"]), {0, 1})
@@ -85,6 +99,20 @@ class Lab(unittest.TestCase):
         self.assertEqual(len(understood(clips, [one("fr", "en"), one("auto")])), 2)
         with self.assertRaises(Problem):
             understood(clips, [one("fr"), one("en")])
+
+
+class Hear(unittest.TestCase):
+    def test_answers_are_kept_and_not_asked_again(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            clips = [{"id": i, "sound": "", "question": "?"} for i in "abc"]
+            (folder / "names.json").write_text(json.dumps(clips))
+            hear.save("names", clips[0], "Oui", folder)
+            hear.save("names", clips[1], "djaou", folder)
+            self.assertEqual(hear.answers("names", folder), {"a": True, "b": "djaou"})
+            self.assertEqual(hear.waiting(folder), {"names": clips[2:]})
+            hear.save("names", clips[2], "n", folder)
+            self.assertEqual(hear.waiting(folder), {})
 
 
 class Phone(unittest.TestCase):

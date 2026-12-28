@@ -59,9 +59,10 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 
 - Two plays of each clip differ by at most 0.25 point, so 2 plays are enough here
 - Speech-MASSIVE has only 1 command per half that today's app knows: it measures right words, not commands
-- The sets are made by `eval/speech/open_sets.py` in `~/cadence-models/audio-<set>`. The real voices saying app names are not in `cad` yet
+- The sets are made by `eval/speech/open_sets.py` in `~/cadence-models/audio-<set>`
 - **Real voices saying app names (2026-12-28, D129):** made by `eval/speech/real_names.py` in `~/cadence-models/audio-names`. 41 of the 233 text files of YODAS v3 have 180 of the 249 names. 200 sentences were fetched, one per video. Cohere and GigaAM listened to them, not TinyASR, which is the one measured: both hear the name in 74%
-  - 160 are kept so far (93 apps, 21 clips with 6 of the 20 names kept out of training), 28 are dropped, and the user decides on 12
+  - 166 are kept: 96 apps, 22 clips with 6 of the 20 names kept out of training. The user decided on the 12 doubtful ones with `cad hear`, 6 are kept
+  - **Score to beat:** `cad run v0 --on names --runs 2`: today's model hears 86% of the names (86 and 87%), 77% for the 6 names kept out of training (22 clips only). Only the name counts, in any spelling. Nearly all misses sound close: "des quatre longs" for Decathlon, "Hubert" for Uber, "SounCloud"
   - Nothing to remove from the French training data: its authors say that YODAS v3 has no video of the older versions, where YODAS-Granary comes from. Its video names are coded, so we cannot check it ourselves
   - Mostly people talking about apps, and 22% said like a command. Subtitles by a machine found the names, so names that machines hear badly are missing: the set is probably a bit easy
 

@@ -7,13 +7,14 @@
     uv run --script eval/speech/real_names.py choose <folder of the text files>   sentences to fetch, in candidates.json
     uv run --script eval/speech/real_names.py fetch [text file ...]               their sound: each video is cut, then deleted
     uv run --script eval/speech/real_names.py compare <transcribe-cli> <cohere.gguf> <gigaam.gguf>      what two models hear (files: training/data/prepare.py)
-    uv run --script eval/speech/real_names.py listen                              the user answers yes or no for the doubtful clips
+    uv run --script eval/speech/real_names.py finish                              the set for cad, once sorted.json and cad hear app-names are done
 Everything is in ~/cadence-models/audio-names, outside git."""
-import collections, http.client, json, random, re, subprocess, sys, tempfile, time, urllib.parse
+import collections, http.client, json, random, re, shutil, subprocess, sys, tempfile, time, urllib.parse
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[2]))
 from cad import store
+from cad.lab import named
 
 REVISION = "0f84863482334602de47c4bfe2ff8f0b1dd25a46"
 SOUND = f"https://huggingface.co/datasets/espnet/yodas3.1/resolve/{REVISION}/data/fr/audio/"
@@ -214,12 +215,6 @@ def fetch(shards=None):
     print(f"{len(sizes)} clips, {sum(sizes) / 1e9:.1f} GB read, {time.time() - began:.0f} s. Not found: {missing}")
 
 
-def says(text, app):
-    """The name is in this text, in any of its spellings."""
-    flat = lambda t: re.sub(r"[^\w+]", "", t.lower())
-    return any(flat(w) in flat(text) for w in [app, *WRITTEN.get(app, [])])
-
-
 def compare(program, cohere, gigaam):
     """What two other models hear. TinyASR is left out: it is the one that this set measures."""
     chosen = [x for x in json.loads((OUT / "candidates.json").read_text()) if (OUT / "clips" / f"{x['id']}.wav").exists()]
@@ -239,28 +234,29 @@ def compare(program, cohere, gigaam):
     count = collections.Counter()
     for x in chosen:
         x |= {name: heard[name][x["id"]] for name in ("cohere", "gigaam")}
-        x["heard_by"] = says(x["cohere"], x["app"]) + says(x["gigaam"], x["app"])
+        x["heard_by"] = sum(named(x[model], [x["app"], *WRITTEN.get(x["app"], [])]) for model in ("cohere", "gigaam"))
         count[x["heard_by"]] += 1
     store.save(OUT / "compared.json", chosen)
     print(f"{len(chosen)} clips. The name is heard by both models {count[2] / len(chosen):.0%}, by one {count[1] / len(chosen):.0%}, by none {count[0] / len(chosen):.0%}")
 
 
-def listen():
-    """The user decides on the clips of to-hear.json. Each answer is saved at once: stop and go on later."""
-    clips = {x["id"]: x for x in json.loads((OUT / "candidates.json").read_text())}
-    ids, file = json.loads((OUT / "to-hear.json").read_text()), OUT / "answers.json"
-    answers = json.loads(file.read_text()) if file.exists() else {}
-    for i, clip in enumerate(ids, 1):
-        while clip not in answers:
-            print(f"\n{i} of {len(ids)}   Do you hear: {clips[clip]['app']} ?")
-            subprocess.run(["paplay", str(OUT / "clips" / f"{clip}.wav")], check=True)
-            answer = input("y = yes, n = no, Enter = play again, q = stop: ").strip().lower()
-            if answer == "q":
-                return print("Saved. Run the same command to go on.")
-            if answer in ("y", "yes", "o", "oui", "n", "no", "non"):
-                answers[clip] = answer[0] != "n"
-                store.save(file, answers)
-    print(f"\nDone: {sum(answers[c] for c in ids)} yes, {sum(not answers[c] for c in ids)} no.")
+def finish():
+    """The set for cad: the clips of sorted.json that are kept, and those where the user hears the name (cad hear)."""
+    import open_sets
+    from cad import hear
+    sorted_, heard = json.loads((OUT / "sorted.json").read_text()), hear.answers("app-names")
+    kept, clips = [x for x in json.loads((OUT / "compared.json").read_text()) if heard.get(x["id"], sorted_[x["id"]] == "kept") is True], []
+    for old in OUT.glob("names-*.wav"):
+        old.unlink()
+    for x in kept:
+        shutil.copy(OUT / "clips" / f"{x['id']}.wav", OUT)
+        clips.append({"id": x["id"], "lang": "fr", "text": x["app"], "spellings": [x["app"], *WRITTEN.get(x["app"], [])], "held_out": x["held_out"]})
+    store.build_rules()
+    # What the rules do on the sentence: Cohere's text, or the subtitles when Cohere missed the name
+    said = [{"id": x["id"], "text": x["cohere"] if named(x["cohere"], [x["app"], *WRITTEN.get(x["app"], [])]) else x["subtitles"]} for x in kept]
+    store.save(OUT / "expected.json", open_sets.expected(said))
+    store.save(OUT / "clips.json", clips)
+    print(f"{len(clips)} clips, {len({c['text'] for c in clips})} apps, {sum(c['held_out'] for c in clips)} clips with {len({c['text'] for c in clips if c['held_out']})} names kept out of training")
 
 
 if __name__ == "__main__":
@@ -270,7 +266,7 @@ if __name__ == "__main__":
         fetch(sys.argv[2:])
     elif sys.argv[1:2] == ["compare"] and len(sys.argv) == 5:
         compare(*sys.argv[2:])
-    elif sys.argv[1:] == ["listen"]:
-        listen()
+    elif sys.argv[1:] == ["finish"]:
+        finish()
     else:
         sys.exit(__doc__)

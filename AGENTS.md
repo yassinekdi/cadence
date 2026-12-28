@@ -38,6 +38,16 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 - A stage added to or removed from the chain: update the diagram of `cad show`
 - Before saying that a change is better, compare it with `cad run`, and commit the new lines of `results/lab.jsonl` with it
 
+## When only the user's ear can decide
+
+For any doubt about a sound, whatever the subject (training data, generated voices, test clips), use `cad hear` (D130):
+
+1. Write `~/cadence-models/to-hear/<subject>.json`: a list of `{"id", "sound", "question"}`, with the full path of a WAV and a question answered by yes or no. Only the doubtful clips, plus a few where the models agree
+2. Ask the user to run `cad hear`. It asks everything that waits, one clip at a time
+3. Read `~/cadence-models/to-hear/<subject>.answers.json`: true, false, or a remark that they typed
+
+Never for the sessions set aside or the `final` sets.
+
 ## After each `scripts/app.sh <device> collect`
 
 Do this in the same turn, for every new session (D91):

@@ -9,7 +9,8 @@ HISTORY = REPO / "results" / "lab.jsonl"    # scores only: in git
 VERSIONS = REPO / "versions"
 SETS = {"noisy": "audio-user-noisy", "quiet": "audio-user-quiet",
         # Open French sets, from eval/speech/open_sets.py. dev: to choose between versions. final: for the last score only (D125)
-        **{name: f"audio-{name}" for name in ("massive-dev", "massive-final", "fleurs-dev", "fleurs-final")}}
+        **{name: f"audio-{name}" for name in ("massive-dev", "massive-final", "fleurs-dev", "fleurs-final")},
+        "names": "audio-names"}   # real voices saying app names, from eval/speech/real_names.py
 
 SESSIONS = HOME / "collected/labels.json"
 RULES = f"{REPO}/app/replay/build/install/replay/lib/*"    # the Kotlin rules, for java -cp

@@ -11,7 +11,7 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 from rich.text import Text
-from . import data as training, label as labels, lab, phone as pixel, store
+from . import data as training, hear as ears, label as labels, lab, phone as pixel, store
 
 MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
 screen = Console(highlight=False)
@@ -158,7 +158,7 @@ def home(context: typer.Context):
 
 @app.command()
 def run(versions: Annotated[list[str], typer.Argument(help="Files of versions/, without .toml. The others are compared with the first")],
-        recordings: Annotated[str, typer.Option("--on", help="Recordings: noisy, quiet, sessions (what the phone saved, training only), massive-dev or fleurs-dev. massive-final and fleurs-final: last score only")] = "noisy",
+        recordings: Annotated[str, typer.Option("--on", help="Recordings: noisy, quiet, sessions (what the phone saved, training only), massive-dev, fleurs-dev, or names (real voices saying app names: the words are the names). massive-final and fleurs-final: last score only")] = "noisy",
         runs: Annotated[int, typer.Option("--runs", "-n", min=1, max=9, help="How many times each recording is played: one run proves little")] = 4,
         detail: Annotated[bool, typer.Option("--details", "-d", help="Also shows each command")] = False):
     """Play the same recordings to several versions, side by side, and save the scores."""
@@ -392,6 +392,31 @@ def expected(session, said):
         screen.print(f"  Not found on the phone. Close: {', '.join(near) or 'none'}. Typed name kept if you confirm")
         if typer.confirm(f"  Keep {name}?", default=False):
             return {"action": "open_app", "name": name}
+
+
+@app.command()
+def hear(subject: Annotated[str | None, typer.Argument(help="Only this subject. Without it: everything that waits")] = None):
+    """Listen to the doubtful clips one by one, and answer yes or no."""
+    try:
+        left = {s: clips for s, clips in ears.waiting().items() if subject in (None, s)}
+        if not left:
+            screen.print(f"[{GOOD}]Nothing to listen to[/]")
+            return
+        total, number = sum(map(len, left.values())), 0
+        for name, clips in left.items():
+            for clip in clips:
+                number += 1
+                screen.print(Panel(Text(clip["question"], style="bold"), title=f"{name}, {number} of {total}", border_style="cyan", box=box.ROUNDED, expand=False))
+                ears.play(clip["sound"])
+                while (typed := typer.prompt("y: yes, n: no, Enter: play again, q: stop here. Or type a remark", default="", show_default=False).strip()) == "":
+                    ears.play(clip["sound"])
+                if typed.lower() == "q":
+                    screen.print(f"[{SOFT}]Saved. cad hear continues from here[/]")
+                    return
+                ears.save(name, clip, typed)
+        screen.print(f"[{GOOD}]Done.[/] Tell the agent that you have finished")
+    except store.Problem as problem:
+        fail(problem)
 
 
 @app.command()

@@ -2,7 +2,7 @@
 
 Every recording is played several times, each time starting a little later: the model then cuts the sound at other places,
 as it happens on the phone. All times are those of the recording: when enough had been heard, without computing time."""
-import hashlib, json, os, re, statistics, subprocess, tempfile, time, wave
+import hashlib, json, os, re, statistics, subprocess, tempfile, time, unicodedata, wave
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
@@ -60,6 +60,14 @@ def scored(text, language):
     text = re.sub(r"\d{1,12}", lambda m: f" {in_letters(int(m[0]))} ", text)
     same = {"une": "un", "cents": "cent", "vingts": "vingt", "millions": "million", "milliards": "milliard"}
     return [same.get(w, w) for w in words(text, language)]
+
+
+def named(text, spellings):
+    """One of these spellings of a name is in the text, as whole words: "tik tok", "Décathlon" and "Canal+" count, "youtubeur" does not."""
+    plain = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower().replace("+", " plus ")) if not unicodedata.combining(c))
+    parts = re.findall(r"[^\W_]+", plain(text))
+    wanted = {"".join(re.findall(r"[^\W_]+", plain(s))) for s in spellings}
+    return any("".join(parts[i:j]) in wanted for i in range(len(parts)) for j in range(i + 1, min(len(parts), i + 6) + 1))
 
 
 def found(said, heard):
@@ -142,6 +150,9 @@ def judge(version, clip, h):
     languages = version["speech"]["languages"]
     language = 0 if languages == ["auto"] else languages.index(clip["lang"]) if clip["lang"] in languages else None
     said, final, texts = scored(clip["text"], clip["lang"]), [], []
+    names = clip.get("spellings")       # set "names": the only thing to hear is the app name, however it is written
+    if names:
+        said = [clip["text"]]
     since = {}
     for e in h.pop("events"):
         if e["language"] != language:
@@ -154,7 +165,7 @@ def judge(version, clip, h):
             continue
         at = round((e["piece"] + 1) * speech.PIECE / RATE - h["shift"], 2)
         texts.append((at, text))
-        right = found(said, scored(text, clip["lang"]))
+        right = ({0} if named(text, names) else set()) if names else found(said, scored(text, clip["lang"]))
         since = {i: since.get(i, at) for i in right}    # a word that disappears starts again
     h["texts"], h["words"], h["said"] = texts, since, len(said)
 
