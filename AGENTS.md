@@ -21,6 +21,12 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 - All project documentation goes in `docs/`, in `plan/` (what we do, when) or `design/` (how it works). Extend an existing file before creating a new one.
 - If a decision changes the plan, update `docs/plan/plan.md` too.
 
+## Commits
+
+- After each finished update (code, docs or decisions), commit it directly with the `checkpoint` skill, without asking. Run the tests that cover the change first
+- One commit per update, with only the files of that update. If other changes are already there, leave them out and tell the user
+- This is a local commit. Push only when the user asks: the repository is public
+
 ## The Lab (`cad`)
 
 `cad` measures every version of Cadence the same way (D84 to D87). Keep it in step with the project, in the same change:

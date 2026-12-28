@@ -126,6 +126,8 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D120 | 2026-12-27 | The trial gets 100 h of ordinary French **kept** after the check, not 100 h checked, prepared on `maystro` alone. Refines D108 and D116 | The trial needs 100 h of this French, and 100 h checked would give only about 55 h. About 2.4 days on `maystro`, measured on the 1 h sample | Active |
 | D121 | 2026-12-27 | The ordinary English data is prepared on the user's second server, in parallel with the French on `maystro`. This is data only: training English is not decided. Refines D103 and D116 | Asked by the user, to save time. If the French trial changes the method, part of this work may have to be redone | Active |
 | D122 | 2026-12-28 | The second server is `nutristory`, with the same rules and limits as `maystro`: everything in `/root/cadence`, nothing outside it changed or deleted, no Docker cleanup, at most 4 cores and 3 GB of memory, stop under 20 GB of free disk. Refines D121 | An API and a database run there and must never be deleted. A slowdown is acceptable | Active |
+| D123 | 2026-12-28 | In English, when Whisper and GigaAM agree against Cohere, their text is kept. No list of small spoken words, unlike French (D119) | The user listened to 11 of these clips: Whisper was right in 64%, Cohere in 36%, and in 33% of the 6 where Cohere adds words. Dropping them would lose clips where Cohere fails completely in noise | Active |
+| D124 | 2026-12-28 | 100 h of ordinary English **kept** after the check, prepared on `nutristory`. Data only: training English is still not decided. Refines D121 | Same amount as in French (D120). About 1.5 days, measured on the 1 h sample | Active |
 
 ## Open
 
