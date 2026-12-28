@@ -4,7 +4,7 @@ from pathlib import Path
 from .label import parts, within
 from .phone import compare, delays, missed, read, state
 from .speech import Growing
-from .lab import found, gaps, judge, score, understood, words
+from .lab import found, gaps, in_letters, judge, score, scored, understood, words
 from .store import Problem
 
 VERSION = {"speech": {"languages": ["fr", "en"]}, "rules": {"actions": ["open_app", "go_back"]}}
@@ -26,6 +26,18 @@ class Lab(unittest.TestCase):
     def test_words(self):
         self.assertEqual(words("Euh, mets 12 minutes", "fr"), ["mets", "douze", "minutes"])
         self.assertEqual(words("Open What's App", "en"), ["open", "whatsapp"])
+
+    def test_numbers_are_scored_in_letters(self):
+        for n, text in ((0, "zéro"), (17, "dix-sept"), (21, "vingt et un"), (71, "soixante et onze"), (80, "quatre-vingt"), (81, "quatre-vingt un"),
+                        (99, "quatre-vingt dix-neuf"), (100, "cent"), (1000, "mille"), (1990, "mille neuf cent quatre-vingt dix"), (2_000_000, "deux million")):
+            self.assertEqual(in_letters(n), text)
+        for one, other in (("à 8h30", "à huit heures trente"), ("8 h", "huit heures"), ("25%", "vingt-cinq pour cent"), ("2 millions", "deux millions"),
+                           ("10 000 habitants", "dix mille habitants"), ("1 minute", "une minute"), ("1 jour", "un jour"), ("200 euros", "deux cents euros"),
+                           ("le 1er mai", "le premier mai"), ("3,5 km", "trois virgule cinq km"), ("80 ans", "quatre-vingts ans"), ("5:30", "cinq heures trente"),
+                           ("le 15e", "le quinzième"), ("5ème", "cinquième"), ("9e", "neuvième"), ("21e", "vingt et unième"), ("4e", "quatrième")):
+            self.assertEqual(scored(one, "fr"), scored(other, "fr"))
+        self.assertNotEqual(scored("6 heures", "fr"), scored("dix heures", "fr"))
+        self.assertEqual(scored("Set 10 timers", "en"), words("Set 10 timers", "en"))
 
     def test_found_ignores_other_talk(self):
         self.assertEqual(found(["ouvre", "chrome"], ["il", "pleut", "ouvre", "la", "chrome"]), {0, 1})

@@ -28,6 +28,40 @@ def words(text, language):
     return [w for w in text.split() if w not in HESITATIONS]
 
 
+FRENCH = "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt".split()
+FRENCH_TENS = {20: "vingt", 30: "trente", 40: "quarante", 50: "cinquante", 60: "soixante", 80: "quatre-vingt"}
+
+
+def in_letters(n):
+    """French, without the "s" of "cents" and "quatre-vingts": scored() removes it from the texts too."""
+    if n <= 20:
+        return FRENCH[n]
+    if n < 100:
+        ten = n // 10 * 10 if n < 70 else 60 if n < 80 else 80
+        rest = n - ten
+        return FRENCH_TENS[ten] + ("" if not rest else " et " if rest in (1, 11) and ten < 80 else " ") + (FRENCH[rest] if rest else "")
+    for size, name in ((10**9, "milliard"), (10**6, "million"), (1000, "mille"), (100, "cent")):
+        if n >= size:
+            many, rest = divmod(n, size)
+            many = "" if many == 1 and size <= 1000 else in_letters(many) + " "
+            return f"{many}{name}" + (f" {in_letters(rest)}" if rest else "")
+
+
+def scored(text, language):
+    """The words compared to score a version. In French, numbers are in letters on both sides (D126): "10" and "dix" were heard the same.
+    Apart from words(), which also chooses the training clips."""
+    if language != "fr":
+        return words(text, language)
+    text = re.sub(r"(?<=\d)[ .\u202f\xa0](?=\d{3}(?!\d))", "", text.lower())
+    for sign, name in ((r"(?<=\d):(?=\d\d\b)", " heures "), (r"(?<=\d)\s*h(?=\d|\b)", " heures "), (r"%", " pour cent "), (r"€", " euros "), (r"(?<=\d),(?=\d)", " virgule "),
+                       (r"\b1er\b", " premier "), (r"\b1[eè]re\b", " première ")):
+        text = re.sub(sign, name, text)
+    text = re.sub(r"\b(\d{1,12})(?:e|[eè]me|i[eè]me)\b", lambda m: re.sub("q$", "qu", re.sub("f$", "v", in_letters(int(m[1])).removesuffix("e"))) + "ième", text)
+    text = re.sub(r"\d{1,12}", lambda m: f" {in_letters(int(m[0]))} ", text)
+    same = {"une": "un", "cents": "cent", "vingts": "vingt", "millions": "million", "milliards": "milliard"}
+    return [same.get(w, w) for w in words(text, language)]
+
+
 def found(said, heard):
     """The places in said of the words that were heard, in the right order."""
     best = [[0] * (len(heard) + 1) for _ in range(len(said) + 1)]
@@ -107,7 +141,7 @@ def judge(version, clip, h):
     """Adds to h when each word and each expected action came, and the wrong actions."""
     languages = version["speech"]["languages"]
     language = 0 if languages == ["auto"] else languages.index(clip["lang"]) if clip["lang"] in languages else None
-    said, final, texts = words(clip["text"], clip["lang"]), [], []
+    said, final, texts = scored(clip["text"], clip["lang"]), [], []
     since = {}
     for e in h.pop("events"):
         if e["language"] != language:
@@ -120,7 +154,7 @@ def judge(version, clip, h):
             continue
         at = round((e["piece"] + 1) * speech.PIECE / RATE - h["shift"], 2)
         texts.append((at, text))
-        right = found(said, words(text, clip["lang"]))
+        right = found(said, scored(text, clip["lang"]))
         since = {i: since.get(i, at) for i in right}    # a word that disappears starts again
     h["texts"], h["words"], h["said"] = texts, since, len(said)
 
