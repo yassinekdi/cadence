@@ -59,7 +59,11 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 
 - Two plays of each clip differ by at most 0.25 point, so 2 plays are enough here
 - Speech-MASSIVE has only 1 command per half that today's app knows: it measures right words, not commands
-- The sets are made by `eval/speech/open_sets.py` in `~/cadence-models/audio-<set>`. Still missing: the real voices saying app names
+- The sets are made by `eval/speech/open_sets.py` in `~/cadence-models/audio-<set>`. The real voices saying app names are not in `cad` yet
+- **Real voices saying app names (2026-12-28, D129):** made by `eval/speech/real_names.py` in `~/cadence-models/audio-names`. 41 of the 233 text files of YODAS v3 have 180 of the 249 names. 200 sentences were fetched, one per video. Cohere and GigaAM listened to them, not TinyASR, which is the one measured: both hear the name in 74%
+  - 160 are kept so far (93 apps, 21 clips with 6 of the 20 names kept out of training), 28 are dropped, and the user decides on 12
+  - Nothing to remove from the French training data: its authors say that YODAS v3 has no video of the older versions, where YODAS-Granary comes from. Its video names are coded, so we cannot check it ourselves
+  - Mostly people talking about apps, and 22% said like a command. Subtitles by a machine found the names, so names that machines hear badly are missing: the set is probably a bit easy
 
 Expected actions for open recordings: what the Kotlin rules do on the true text (`eval/rules.py`). This measures speech alone.
 
@@ -72,7 +76,7 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 | Common Voice French (CC0) | Short sentences, many speakers | 30 h | 100 h |
 | Generated voices | Commands and app names | 15 h | 60 h |
 
-- **Real voices with app names:** search the YODAS transcripts for "WhatsApp", "Reddit", "ouvre", "envoie un message", and download the files with the most hits
+- **Real voices with app names:** done for the test set, see section 2. For training, the same script can find more, in other videos
 - **Correct texts (D109):** the texts of both sources were written by machines, and TinyASR would learn their mistakes. Cohere Transcribe 2.0 listens to each clip: same words as the transcript, we keep it. If not, GigaAM listens too and decides, word by word if needed (D118). Otherwise we drop the clip. When Whisper and GigaAM agree against Cohere, its small spoken words are kept, and the clip is dropped if only "ne" differs (D119). The kept text needs punctuation for the rules (D77, D82). Neither model is trained or goes in the app
 - **Command sentences:** every action of [actions.md](../design/actions.md), including those not in the app yet (timer, messages), plus the *train* texts of MASSIVE (CC BY 4.0), never those of the test part
 - **The sentences are written (2026-12-28), not read by the user yet:** `training/sentences/make_sentences.py`, about 18,000 for the trial, in `~/cadence-models/training/sentences/`. 23 to 26 sentences for each of the 229 apps in training, 25% that open nothing, half of those from MASSIVE. Only the MASSIVE texts that its judges found right, without names or numbers, because they have no capitals and no digits

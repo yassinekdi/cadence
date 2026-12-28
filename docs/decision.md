@@ -132,6 +132,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D126 | 2026-12-28 | `cad` compares French numbers in letters on both sides, for the scores only: "10" and "dix" are the same, and so are "un" and "une". The choice of the training clips does not change | About 1.5 points of the mistakes on Speech-MASSIVE were only a way of writing. A new model could have passed half of the trial by writing numbers differently | Active |
 | D127 | 2026-12-28 | The training sentences already include requests that name no app or step ("trouve-moi la pizzeria la plus proche"), saved with what is wanted, for a later version that finds the right app by itself. The first version is not expected to act on them | Asked by the user: the data must be ready for the more advanced version, even if the first one is simpler | Active |
 | D128 | 2026-12-28 | "Carrefour" goes back in training, and "Shein" replaces it among the 20 app names kept out | "Carrefour" is also an ordinary French word: every real clip that says it would have been removed. Done before any training voice was made | Active |
+| D129 | 2026-12-28 | The real voices saying app names are prepared on the user's computer: the texts of about 40 public YODAS v3 files, and about 200 videos, each deleted once its sentence is cut out. Exception to D104, like D117 | The texts are apart from the sound and one video can be fetched alone, so only small clips are kept. No server needed | Active |
 
 ## Open
 
