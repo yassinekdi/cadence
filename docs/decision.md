@@ -131,6 +131,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D125 | 2026-12-28 | FLEURS French: `dev` is used to choose between versions, `test` only for the final score. Speech-MASSIVE is split in two the same way, by sha256 of the clip's number: even to choose, odd for the final score. Completes D102 | A version chosen on a set looks better on it than it really is. A fixed rule means that nobody picks | Active |
 | D126 | 2026-12-28 | `cad` compares French numbers in letters on both sides, for the scores only: "10" and "dix" are the same, and so are "un" and "une". The choice of the training clips does not change | About 1.5 points of the mistakes on Speech-MASSIVE were only a way of writing. A new model could have passed half of the trial by writing numbers differently | Active |
 | D127 | 2026-12-28 | The training sentences already include requests that name no app or step ("trouve-moi la pizzeria la plus proche"), saved with what is wanted, for a later version that finds the right app by itself. The first version is not expected to act on them | Asked by the user: the data must be ready for the more advanced version, even if the first one is simpler | Active |
+| D128 | 2026-12-28 | "Carrefour" goes back in training, and "Shein" replaces it among the 20 app names kept out | "Carrefour" is also an ordinary French word: every real clip that says it would have been removed. Done before any training voice was made | Active |
 
 ## Open
 

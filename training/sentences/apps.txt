@@ -106,7 +106,7 @@ Open Food Facts
 McDo Plus
 Burger King
 Starbucks
-Carrefour
+* Carrefour
 Leclerc
 Lidl Plus
 Auchan
