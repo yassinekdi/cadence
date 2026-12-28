@@ -130,6 +130,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D124 | 2026-12-28 | 100 h of ordinary English **kept** after the check, prepared on `nutristory`. Data only: training English is still not decided. Refines D121 | Same amount as in French (D120). About 1.5 days, measured on the 1 h sample | Active |
 | D125 | 2026-12-28 | FLEURS French: `dev` is used to choose between versions, `test` only for the final score. Speech-MASSIVE is split in two the same way, by sha256 of the clip's number: even to choose, odd for the final score. Completes D102 | A version chosen on a set looks better on it than it really is. A fixed rule means that nobody picks | Active |
 | D126 | 2026-12-28 | `cad` compares French numbers in letters on both sides, for the scores only: "10" and "dix" are the same, and so are "un" and "une". The choice of the training clips does not change | About 1.5 points of the mistakes on Speech-MASSIVE were only a way of writing. A new model could have passed half of the trial by writing numbers differently | Active |
+| D127 | 2026-12-28 | The training sentences already include requests that name no app or step ("trouve-moi la pizzeria la plus proche"), saved with what is wanted, for a later version that finds the right app by itself. The first version is not expected to act on them | Asked by the user: the data must be ready for the more advanced version, even if the first one is simpler | Active |
 
 ## Open
 
@@ -145,3 +146,4 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | Q13 | Sending saved data from other people's phones: how, and what they see before. The user leans towards sending everything, without filtering | Before sharing the app with anyone else |
 | Q14 | How to stop other people's voices from being taken as commands, or stuck to the user's words: recognize the user's voice, or another speech model. Loudness alone is not enough | With the Lab |
 | Q17 | Whether French and English can end up in one speech model, and whether reinforcement learning is used on speech too. The data, the GPU and the cost are settled by D100 to D103 | After the full run of [step3.md](plan/step3.md) |
+| Q18 | Which version acts on requests that name no app ("find the closest pizza"): the action model of v1, or a later one. The user leans towards v2 or v3. How it picks the app, and what it may do without asking | Before the action model of step 3 |

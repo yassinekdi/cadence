@@ -58,6 +58,8 @@ In two parts (D97):
 1. **Speech:** fine-tune TinyASR in French, if misheard words are still the main cause of missed commands after v0. General speech, commands, and other voices mixed behind the speaker. Open data and generated voices only, never the user's recordings (D101, D102), for $50 at most (D100)
 2. **Actions:** replace the rules with a small fine-tuned model that decides, as words arrive, whether to wait or act. The rest of the app stays the same
 
+Requests that name no app ("find the closest pizza") come later, but their sentences are already in the data (D127). Which version acts on them is open (Q18).
+
 Before training the action model, measure the base model with its best prompt on the same test set. This shows what fine-tuning really adds.
 
 **Done when:** it beats both v0 and the untrained base model on the fixed test sets, in both languages, on the phone.

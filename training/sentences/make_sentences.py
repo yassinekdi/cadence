@@ -5,7 +5,7 @@
 # ///
 """Writes the French sentences that the generated voices will read (docs/plan/step3.md, section 3):
     uv run --script training/sentences/make_sentences.py [--count 18000]
-Commands of docs/design/actions.md, said as people talk, and about 25% of sentences that must open nothing.
+Commands of docs/design/actions.md, said as people talk, requests that name no app (D127), and about 25% of sentences that must open nothing.
 Everything goes in ~/cadence-models/training/sentences: sentences.jsonl, and heldout.txt, the 20 app names kept out of training.
 Same seed, same sentences. Digits before a unit ("12 minutes"), capitals and full stops: as TinyASR writes."""
 import argparse, collections, hashlib, json, random, re, subprocess, sys
@@ -111,6 +111,7 @@ COMMANDS = {   # action: (weight, sentences)
         [Appelle|Appelle|Appelle-moi|Téléphone à] {contact}
         [Tu peux|Est-ce que tu peux] appeler {contact} ?
         Passe un appel à {contact}""")),
+    "request": (10, None),   # see REQUESTS
     "undo": (2, lines("""
         Annule[| ça| tout| la dernière action]
         Non, annule[| ça]""")),
@@ -120,6 +121,64 @@ COMMANDS = {   # action: (weight, sentences)
     "answer": (2, lines("""
         [Oui|Oui, vas-y|Vas-y|Oui, envoie|Oui, appelle|Envoie|Ouais, vas-y|Ouais]
         [Non|Non, merci|Non, pas maintenant|Non, laisse tomber]""")),
+}
+
+# The user says what they want, not which app or which steps (D127). Not possible in today's app, for a later version.
+# goal: (kind of app, sentences, what is looked for). The goal, the kind of app and {q} are saved with the sentence
+REQUESTS = {
+    "nearest_place": ("maps", lines("""
+        [Trouve-moi|Montre-moi|Regarde|Cherche] {q} [la plus proche|la plus proche d'ici]
+        [C'est où|Où est|Elle est où], {q} [la plus proche|la plus proche d'ici] ?
+        [Emmène-moi|Guide-moi] à {q} la plus proche"""),
+        "la pizzeria|la pharmacie|la boulangerie|la station-service|la station de métro|la banque|la poste|la gare|la supérette|la piscine|la borne de recharge".split("|")),
+    "place_nearby": ("maps", lines("""
+        [Trouve-moi|Regarde s'il y a|Dis-moi s'il y a] {q} [pas loin|près d'ici|dans le coin|à côté]
+        [Il y a|Y a|Est-ce qu'il y a] {q} [près d'ici|dans le coin] ?
+        [J'ai besoin de trouver|Je cherche|On cherche] {q} [dans le quartier|pas trop loin|près de la gare]
+        J'ai envie [d'une pizza|d'un burger|de sushis|d'un café|d'une glace], [tu trouves quoi dans le coin|qu'est-ce qu'il y a à côté] ?"""),
+        "un resto japonais|un bon resto|une pizzeria|un café|un distributeur|un parking|un coiffeur|un supermarché|un garage|un hôtel pas cher|un médecin|un fleuriste".split("|")),
+    "go_somewhere": ("maps", lines("""
+        [Emmène-moi|Guide-moi|Ramène-moi] {q}
+        [Comment on va|Comment je vais|On met combien de temps pour aller] {q} ?
+        [Il y a|Y a] des bouchons pour aller {q} ?
+        [C'est quoi|Quel est] le chemin le plus rapide pour aller {q} ?"""),
+        "à la maison|au travail|à la gare de Lyon|à l'aéroport|chez mes parents|à Bordeaux|au centre-ville|à l'hôpital|à la plage|au stade".split("|")),
+    "ride": ("taxi", lines("""
+        [Trouve-moi|Appelle-moi|Il me faut] {q} [pour aller à la gare|pour rentrer|pour l'aéroport|tout de suite]
+        [Combien ça coûte|C'est combien], {q} [jusqu'à la gare|pour rentrer chez moi] ?"""), ["un taxi", "un VTC", "une voiture"]),
+    "food_delivery": ("food delivery", lines("""
+        [Commande-moi|Fais-moi livrer|Je voudrais me faire livrer] {q}[| pour ce soir| à la maison]
+        On se fait livrer {q} ce soir ?"""), ["une pizza", "des sushis", "un burger", "un couscous", "à manger", "deux pizzas", "un bo bun"]),
+    "music": ("music", lines("""
+        [Mets|Mets-moi|Fais-moi écouter|Lance] {q}[| pour travailler| pour la soirée| dans la voiture]
+        [J'ai envie d'écouter|Je veux écouter] {q}"""),
+        ["de la musique calme", "du jazz", "du rap français", "ma playlist", "le dernier album de Stromae", "quelque chose de joyeux", "un podcast sur l'histoire",
+         "la radio", "du Aya Nakamura", "une chanson de Céline Dion"]),
+    "video": ("video", lines("""
+        [Mets-moi|Trouve-moi|Montre-moi] une vidéo sur {q}
+        [Montre-moi|Je veux voir] comment [on fait|faire] {q}"""), ["la mayonnaise", "un nœud de cravate", "la pâte à crêpes", "le créneau", "le grand écart"]),
+    "buy": ("shopping", lines("""
+        [Trouve-moi|Cherche-moi|Il me faut] {q} [pas cher|à moins de {small} euros|d'occasion]
+        [Regarde|Dis-moi] combien ça coûte, {q}"""), ["un casque", "un vélo", "une cafetière", "un canapé", "un chargeur", "un sac à dos", "un manteau"]),
+    "travel": ("travel", lines("""
+        [Trouve-moi|Regarde] {q} pour [Lyon|Marseille|Lille|Rome|Barcelone] [demain matin|ce week-end|vendredi soir|la semaine prochaine]
+        [Y a|Il y a] {q} pour [Nantes|Nice|Londres] [ce soir|demain] ?
+        C'est combien, {q} pour [Paris|Toulouse|Lisbonne] ?"""), ["un train", "un vol", "un bus"]),
+    "weather": ("weather", lines("""
+        [Il va pleuvoir|Il fait quel temps|Il va faire chaud] {q} ?
+        [Regarde|Dis-moi] [s'il pleut|le temps qu'il fait] {q}
+        Je prends un parapluie {q} ?"""), ["demain", "ce soir", "ce week-end", "à Marseille", "cet après-midi", "lundi"]),
+    "calendar": ("calendar", lines("""
+        [J'ai quoi de prévu|Qu'est-ce que j'ai|Je suis libre] {q} ?
+        [Note|Rajoute] un rendez-vous chez le dentiste {q}
+        Rappelle-moi {q} [d'appeler le garage|de payer le loyer|de sortir les poubelles]"""), ["demain", "lundi matin", "ce soir", "jeudi", "vendredi à {hour}"]),
+    "tell_someone": ("messages", lines("""
+        [Préviens|Dis à] {q} que {that}
+        [Demande à] {q} [s'il vient ce soir|si c'est bon pour demain|à quelle heure on se voit]"""), ["Marie", "Karim", "ma mère", "Julien", "mon frère", "Fatima"]),
+    "phone_setting": ("settings", lines("""
+        [On voit rien, |]{q}
+        [Tu peux faire quelque chose|Fais quelque chose], {q}"""),
+        ["l'écran est trop sombre", "j'ai presque plus de batterie", "j'ai plus de réseau", "je veux plus être dérangé", "c'est écrit trop petit", "ça capte pas"]),
 }
 
 CORRECTED = lines("""
@@ -360,6 +419,8 @@ class Writer:
             if name not in found:
                 found[name] = self.app()
             return found[name]
+        if name == "q":
+            return found["q"]
         if name == "talk2":
             return self.fill(self.r.choice([x for x in LISTS["talk"] if x != found["talk"]]))
         if name == "talk":
@@ -399,6 +460,12 @@ class Writer:
 
     def command(self, action):
         found = {}
+        if action == "request":
+            goal = self.r.choice(list(REQUESTS))
+            app, texts, things = REQUESTS[goal]
+            text = self.r.choice(texts)
+            found["q"] = self.fill(self.r.choice(things)) if "{q}" in text else None
+            return self.fill(text, found), [{"action": action, "goal": goal, "app_kind": app, **({"query": found["q"]} if found["q"] else {})}]
         text = self.fill(self.r.choice(COMMANDS[action][1]), found)
         return text.replace(" :", " :"), [{"action": action, **({"name": found["app"]} if action in ("open_app", "close") and "app" in found else {})}]
 
@@ -413,7 +480,7 @@ def sentence(text):
     """Capital, and one sign at the end. No space before "?", as TinyASR writes."""
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"\s+([?,.])", r"\1", text).replace(",,", ",").replace("?,", ",").replace("?.", "?")
-    text = text[:1].upper() + text[1:]
+    text = re.sub(r"(^|[.?!] )(\w)", lambda m: m[1] + m[2].upper(), text)
     return text if text[-1] in ".?!" else text + "."
 
 
@@ -465,7 +532,9 @@ def massive(heldout):
     """Requests of MASSIVE, train part. Its texts have no capitals, punctuation or digits: those with a name or a number are left out, the others get them."""
     import pyarrow.parquet as parquet
     known, out = {w for n in heldout for w in words(n, "fr")}, []
-    for row in parquet.read_table(MASSIVE).to_pylist():
+    table = parquet.read_table(MASSIVE)
+    intents = json.loads(table.schema.metadata[b"huggingface"])["info"]["features"]["intent"]["names"]
+    for row in table.to_pylist():
         assert row["partition"] == "train" and row["locale"] == "fr-FR"
         text, judged = row["utt"].strip(), row["judgments"]
         slots = {s.strip() for s in re.findall(r"\[\s*([\w ]+?)\s*:", row["annot_utt"])}
@@ -474,8 +543,8 @@ def massive(heldout):
         said = set(" ".join(words(text, "fr")).replace("'", " ").split())     # "d'amazon"
         if good and not slots & NAME_SLOTS and not COUNTED.search(text) and not said & (known | ASSISTANTS | NAME_LOWER) and 3 <= len(text.split()) <= 14 \
                 and not re.search(r"\b\w\b\.|[^\w\s'’-]|(^|\s)-|-(\s|$)|' ", text):
-            out.append(sentence(re.sub(r" (s'il (te|vous) plaît)$", r", \1", text) + ("?" if QUESTION.match(text) else "")))
-    return sorted(set(out))
+            out.append((sentence(re.sub(r" (s'il (te|vous) plaît)$", r", \1", text) + ("?" if QUESTION.match(text) else "")), intents[row["intent"]]))
+    return sorted(dict(out).items())
 
 
 def test_texts():
@@ -512,7 +581,7 @@ def main():
     known_out = {w_ for n in heldout for w_ in words(n, "fr")}
     seen, items, dropped = collections.Counter(), [], collections.Counter()
 
-    def keep(kind, text, expect, action):
+    def keep(kind, text, expect, action, intent=None):
         plain = " ".join(words(text, "fr"))
         # A command of 3 words or less cannot be said otherwise ("reviens en arrière"): only longer copies are refused
         if plain in forbidden and len(plain.split()) > 3:
@@ -523,7 +592,7 @@ def main():
             dropped["said too often"] += 1
         else:
             seen[plain] += 1
-            items.append({"text": text, "action": action, "way": kind, "expect": expect})
+            items.append({"text": text, "action": action, "way": kind, "expect": expect, **({"massive_intent": intent} if intent else {})})
             return True
 
     build = [(k, v[0]) for k, v in COMMANDS.items()]
@@ -535,8 +604,8 @@ def main():
             made += bool(keep(*write_command(w, action), action))
     texts = massive(heldout)
     w.r.shuffle(texts)
-    for text in texts[:round(nothing * MASSIVE_PART)]:
-        keep("massive", text, [], "nothing")
+    for text, intent in texts[:round(nothing * MASSIVE_PART)]:
+        keep("massive", text, [], "nothing", intent)
     while sum(i["action"] == "nothing" for i in items) < nothing:
         keep(*write_nothing(w), "nothing")
 

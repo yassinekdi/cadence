@@ -30,6 +30,13 @@ class Sentences(unittest.TestCase):
         for _ in range(500):
             self.assertNotRegex(made.write_nothing(w)[1], r"[\[\]{}|]|  | ,|,,|\?\.")
 
+    def test_requests_say_what_is_wanted(self):
+        w = made.Writer(2, self.apps)
+        for _ in range(500):
+            text, (wanted,) = w.command("request")
+            self.assertIn(wanted["goal"], made.REQUESTS)
+            self.assertIn(wanted.get("query", ""), text)
+
     def test_same_seed_same_sentences(self):
         one, other = (made.Writer(3, self.apps) for _ in range(2))
         self.assertEqual([made.write_command(one, "open_app") for _ in range(50)], [made.write_command(other, "open_app") for _ in range(50)])
