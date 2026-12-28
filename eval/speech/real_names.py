@@ -7,6 +7,7 @@
     uv run --script eval/speech/real_names.py choose <folder of the text files>   sentences to fetch, in candidates.json
     uv run --script eval/speech/real_names.py fetch [text file ...]               their sound: each video is cut, then deleted
     uv run --script eval/speech/real_names.py compare <transcribe-cli> <cohere.gguf> <gigaam.gguf>      what two models hear (files: training/data/prepare.py)
+    uv run --script eval/speech/real_names.py listen                              the user answers yes or no for the doubtful clips
 Everything is in ~/cadence-models/audio-names, outside git."""
 import collections, http.client, json, random, re, subprocess, sys, tempfile, time, urllib.parse
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
@@ -244,6 +245,24 @@ def compare(program, cohere, gigaam):
     print(f"{len(chosen)} clips. The name is heard by both models {count[2] / len(chosen):.0%}, by one {count[1] / len(chosen):.0%}, by none {count[0] / len(chosen):.0%}")
 
 
+def listen():
+    """The user decides on the clips of to-hear.json. Each answer is saved at once: stop and go on later."""
+    clips = {x["id"]: x for x in json.loads((OUT / "candidates.json").read_text())}
+    ids, file = json.loads((OUT / "to-hear.json").read_text()), OUT / "answers.json"
+    answers = json.loads(file.read_text()) if file.exists() else {}
+    for i, clip in enumerate(ids, 1):
+        while clip not in answers:
+            print(f"\n{i} of {len(ids)}   Do you hear: {clips[clip]['app']} ?")
+            subprocess.run(["paplay", str(OUT / "clips" / f"{clip}.wav")], check=True)
+            answer = input("y = yes, n = no, Enter = play again, q = stop: ").strip().lower()
+            if answer == "q":
+                return print("Saved. Run the same command to go on.")
+            if answer in ("y", "yes", "o", "oui", "n", "no", "non"):
+                answers[clip] = answer[0] != "n"
+                store.save(file, answers)
+    print(f"\nDone: {sum(answers[c] for c in ids)} yes, {sum(not answers[c] for c in ids)} no.")
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["choose"] and len(sys.argv) == 3:
         choose(sys.argv[2])
@@ -251,5 +270,7 @@ if __name__ == "__main__":
         fetch(sys.argv[2:])
     elif sys.argv[1:2] == ["compare"] and len(sys.argv) == 5:
         compare(*sys.argv[2:])
+    elif sys.argv[1:] == ["listen"]:
+        listen()
     else:
         sys.exit(__doc__)
