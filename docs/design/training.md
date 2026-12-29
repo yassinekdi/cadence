@@ -51,7 +51,7 @@ For every fine-tuning of the speech model: the French trial first, then the full
 | Ordinary French loses over 1 point, at two checks in a row | Stops. Retry with half the learning speed and 20% generated |
 | `plain` fails for a reason that would also touch `noise` | Finds the cause and corrects it before starting `noise` |
 | Forecast over the budget | Gives up the retry first, then the INT4 training of the second run, then `noise` |
-| The account is down to `stop_at` of the settings file ($5 for the French trial) | If the runs end for `to_finish` more at most ($1), lets them finish. If not, or once they end: copies the checkpoints, deletes the machines, waits for the user |
+| The account is down to `stop_at` of the settings file ($5 for the French trial) | Starts nothing new. If the money is enough to finish what runs, with `floor` left at the end ($1), lets it finish. If not, or once it ends: copies the checkpoints, deletes the machines, waits for the user |
 | Anything else, or a doubt | A second opinion from Grok if useful, checked before it is used. If the doubt stays: stops what costs money, and waits for the user |
 
 **Never without the user:** more money, other pass marks, the `final` sets, anything on a server outside `/root/cadence`, a push.

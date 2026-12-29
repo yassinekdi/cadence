@@ -8,7 +8,7 @@ today = "v0"                 # the version to beat
 [budget]
 dollars = 20                 # loaded on RunPod on 2026-12-29, auto-pay must be off
 stop_at = 5                  # dollars left on the account: copy the checkpoints, delete the machines (D145)
-to_finish = 1                # unless the runs end for $1 more at most: then they finish. Never under $4
+floor = 1                    # what already runs may finish if at least this is left at its end (D146). Nothing new starts under stop_at
 hours = 12                   # a machine stops by itself after this, even if nobody watches
 
 [data]

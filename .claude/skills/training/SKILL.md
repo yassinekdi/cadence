@@ -27,6 +27,8 @@ Read first: `docs/design/training.md` (how it works, and the table of what to do
 
 ## Steps
 
+The work can be split in two sessions (D147). **Voices:** steps 1 to 3, then copy `generated/`, `generated.jsonl`, `names/`, `names.jsonl` and `voices/` to `/workspace/voices/`, compare the number of files and the fingerprints of the lists, delete the machine and keep the storage. Note in the timeline the data center, the storage and the hours made. **Training:** a new machine in the same data center with the same storage, `tools` and `noise` again, copy `/workspace/voices/` to `/data`, then steps 4 to 12.
+
 1. **Storage and machine.** `pod.py volume cadence-R DATACENTER --gb 20`, then `pod.py create cadence-R DATACENTER cadence-R --hours 12` (names start with `cadence-`). Note the start
 2. **Tools.** Send the code (line at the top of `on_pod.sh`), run `on_pod.sh tools`, `voices` and `noise`. Long commands on the machine run in `tmux` or `nohup`, never tied to SSH
 3. **Voices.** `voices.py design`, then `sample`. Copy the 24 clips to `~/cadence-models/listen-voices/`, write `~/cadence-models/to-hear/voices.json` from `questions.json` with full paths to WAV files, and ask the user to run `cad hear`. Their answers decide `--spelled` or not. Then `voices.py say`. Copy `names/` and `names.jsonl` back: `measure.py names FOLDER`
