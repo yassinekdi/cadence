@@ -87,6 +87,7 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 
 - **Real voices with app names:** done for the test set, see section 2. For training, the same script can find more, in other videos
 - **Correct texts (D109):** the texts of both sources were written by machines, and TinyASR would learn their mistakes. Cohere Transcribe 2.0 listens to each clip: same words as the transcript, we keep it. If not, GigaAM listens too and decides, word by word if needed (D118). Otherwise we drop the clip. When Whisper and GigaAM agree against Cohere, its small spoken words are kept, and the clip is dropped if only "ne" differs (D119). The kept text needs punctuation for the rules (D77, D82). Neither model is trained or goes in the app
+- **Common Voice (D144):** `training/data/common_voice.py` keeps 100 h on `nutristory`: 77,233 clips, about 9,400 voices, 40 clips per voice at most, each sentence once, confirmed by at least 2 people and rejected by nobody. 14.3 h are under 3 s: there are no more with these rules. Our three models do not check the texts. Before the full run, take out the names kept for tests, as `mix.py` does for the other clips
 - **Command sentences:** every action of [actions.md](../design/actions.md), including those not in the app yet (timer, messages), plus the *train* texts of MASSIVE (CC BY 4.0), never those of the test part
 - **The sentences are written (2026-12-28), not read by the user yet:** `training/sentences/make_sentences.py`, about 18,000 for the trial, in `~/cadence-models/training/sentences/`. 23 to 26 sentences for each of the 229 apps in training, 25% that open nothing, half of those from MASSIVE. Only the MASSIVE texts that its judges found right, without names or numbers, because they have no capitals and no digits
 - **Requests that name no app (D127):** about 6% of the sentences, in 13 goals (closest place, route, taxi, food, music, travel, weather...). Each is saved with its goal, the kind of app and what is looked for. The MASSIVE sentences keep their original label too. For speech, they teach the words. They do not yet show the screens and steps that a model needs to act
@@ -224,7 +225,6 @@ Basis: a [published run](https://arxiv.org/pdf/2310.11230) of a similar size pro
 ## Not verified yet
 
 - Hours of French in YODAS (estimated from file sizes), and how many clips pass the GigaAM check
-- How the full French Common Voice is downloaded: the account and the terms are needed, the download is not tried
 - Quality and speed of Qwen3-TTS in French on short commands
 - Training speed on an RTX 4090
 - Source and licence of the room echoes

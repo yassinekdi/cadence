@@ -147,6 +147,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D141 | 2026-12-29 | Against overfitting, both runs start with varied data: 2 voices for each generated sentence, small changes of speed, parts of the sound hidden. If it still happens, the data or the learning is changed and the run tried once more, within the budget. Every change is in the timeline of `cad train`. Completes D137 | Asked by the user: stopping is not enough, and they want to find what was changed and why | Active |
 | D142 | 2026-12-29 | Common Voice is not in the trial. The user creates the account now, for the full run and for English | Nothing in the trial depends on it, and the generated commands already bring short clips | Active |
 | D143 | 2026-12-29 | A new session runs the trial, from the `training` skill, with subagents for separate tasks. The session that prepared it does not | The runs are long: the context must stay small | Active |
+| D144 | 2026-12-29 | 100 h of Common Voice French are prepared on `nutristory`, in `/root/cadence`, for the full run. The archive (31 GB) is read once and never stored. English comes later (D131). Completes D142 | Its English work is finished and `maystro` is busy. The training data stays off the user's computer (D104) | Active |
 
 ## Open
 
