@@ -6,8 +6,8 @@
   python voices.py say WORK SENTENCES --same           only the sentences that --spelled does not change: useful work while the user listens
 
 say writes WORK/generated/*.flac and generated.jsonl for mix.py, and WORK/names/ for cad: names kept out of training, by voices kept out too.
-It can be stopped and started again: what is done stays."""
-import argparse, hashlib, json, random, re, time
+It can be stopped and started again: what is done stays. One program does not keep the GPU busy: start several, with --part 1/3, 2/3 and 3/3, and --batch."""
+import argparse, fcntl, hashlib, json, random, re, time
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -38,6 +38,20 @@ def spelled(text, how):
     return re.sub("|".join(rf"(?<!\w){re.escape(n)}(?!\w)" for n in names), lambda m: how[m.group()], text) if names else text
 
 
+def share(todo, part):
+    """The clips of one program out of several: "2/3" is the second of three."""
+    k, n = map(int, part.split("/"))
+    return todo[k - 1::n]
+
+
+def add(path, text):
+    """Several programs write in the same file: one at a time."""
+    with path.open("a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.write(text)
+        f.flush()
+
+
 def same(todo, how):
     """Those read the same way with or without --spelled."""
     return [t for t in todo if spelled(t[1], how) == t[1]]
@@ -63,10 +77,24 @@ def fine(seconds, text):
     return 0.4 <= seconds <= 30 and 4 <= len(text) / seconds <= 30
 
 
+def pieces(decode, codes, size=4):
+    """Turns the codes into sound a few clips at a time: 48 at once filled the memory of the GPU."""
+    import torch
+    out = []
+    for i in range(0, len(codes), size):
+        wavs, rate = decode(codes[i:i + size])
+        out += wavs
+    torch.cuda.empty_cache()                # other programs share this GPU
+    return out, rate
+
+
 def load(name):
     import torch
     from qwen_tts import Qwen3TTSModel
-    return Qwen3TTSModel.from_pretrained(name, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+    model = Qwen3TTSModel.from_pretrained(name, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+    whole = model.model.speech_tokenizer.decode
+    model.model.speech_tokenizer.decode = lambda codes: pieces(whole, codes)
+    return model
 
 
 def trimmed(sound, rate):
@@ -106,6 +134,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("what", choices=("design", "sample", "say")); p.add_argument("work", type=Path); p.add_argument("sentences", type=Path, nargs="?")
     p.add_argument("--per-sentence", type=int, default=2); p.add_argument("--names", type=Path); p.add_argument("--spelled", action="store_true"); p.add_argument("--same", action="store_true")
+    p.add_argument("--part", default="1/1"); p.add_argument("--batch", type=int, default=BATCH)
     p.add_argument("--minutes", type=float, default=90, help="stops after this time: money")
     a = p.parse_args()
     import soundfile as sf
@@ -139,21 +168,20 @@ def main():
     tried_file = a.work / "tried.txt"
     tried = set(tried_file.read_text().split()) if tried_file.exists() else set()
     prompt, read = prompts(a.work, model, range(VOICES)), how if a.spelled else {}
-    if not a.same and not (a.work / "names.jsonl").exists():
+    todo, first = share(todo, a.part), a.part.startswith("1/")
+    if first and not a.same and not (a.work / "names.jsonl").exists():
         found = {k: v for i in range(0, len(names), BATCH) for k, v in speak(model, names[i:i + BATCH], prompt, read, a.work / "names").items()}
         (a.work / "names.jsonl").write_text("".join(json.dumps({"id": t[0], "text": t[1], "name": t[4]}, ensure_ascii=False) + "\n" for t in names if t[0] in found))
     left, begun, made = [t for t in todo if t[0] not in tried], time.time(), 0
-    for i in range(0, len(left), BATCH * 8):
-        near = sorted(left[i:i + BATCH * 8], key=lambda t: len(t[1]))       # same length together: faster
-        for group in (near[k:k + BATCH] for k in range(0, len(near), BATCH)):
+    for i in range(0, len(left), a.batch * 8):
+        near = sorted(left[i:i + a.batch * 8], key=lambda t: len(t[1]))       # same length together: faster
+        for group in (near[k:k + a.batch] for k in range(0, len(near), a.batch)):
             found = speak(model, group, prompt, read, a.work / "generated")
-            with done_file.open("a") as f:
-                f.write("".join(json.dumps({"id": t[0], "file": f"{t[0]}.flac", "seconds": round(found[t[0]] / RATE, 3), "samples": found[t[0]], "text": t[1], "voice": t[2], "part": t[3]}, ensure_ascii=False) + "\n"
-                                for t in group if t[0] in found))
-            with tried_file.open("a") as f:
-                f.write("".join(t[0] + "\n" for t in group))
+            add(done_file, "".join(json.dumps({"id": t[0], "file": f"{t[0]}.flac", "seconds": round(found[t[0]] / RATE, 3), "samples": found[t[0]], "text": t[1], "voice": t[2], "part": t[3]}, ensure_ascii=False) + "\n"
+                                   for t in group if t[0] in found))
+            add(tried_file, "".join(t[0] + "\n" for t in group))
             made += sum(found.values()) / RATE
-        print(f"{min(len(todo), len(tried) + i + BATCH * 8)} of {len(todo)}, {made / 3600:.1f} h of voices in {(time.time() - begun) / 60:.0f} min", flush=True)
+        print(f"{min(len(todo), len(todo) - len(left) + i + a.batch * 8)} of {len(todo)}, {made / 3600:.1f} h of voices in {(time.time() - begun) / 60:.0f} min", flush=True)
         if time.time() > end:
             print("Time is up: what is made is enough to go on, or start again")
             break

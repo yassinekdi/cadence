@@ -5,7 +5,7 @@
 #   on_pod.sh noise     MUSAN, about 11 GB
 # The code comes from the user's computer: tar c training/run training/runs training/sentences/spoken.txt | ssh ... 'mkdir -p /data/code && tar x -C /data/code'
 set -euo pipefail
-export UV_LINK_MODE=copy
+export UV_LINK_MODE=copy UV_BREAK_SYSTEM_PACKAGES=1      # Ubuntu protects its Python: this machine is only for us
 REVISION=$(sed -n 's/^REVISION = "\(.*\)"/\1/p' /data/code/training/run/trainer.py)
 command -v uv > /dev/null || python -m pip install -q uv       # the only use of pip: uv does the rest
 case "${1:-}" in

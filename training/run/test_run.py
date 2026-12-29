@@ -75,6 +75,10 @@ class Voices(unittest.TestCase):
         todo = [("1", "Ouvre Uber.", 0, "train"), ("2", "Surplus", 0, "train")]
         self.assertEqual([t[0] for t in voices.same(todo, {"Uber": "ubère", "Plus": "plusse"})], ["2"])
 
+    def test_programs_share_the_work(self):
+        parts = [voices.share(list(range(10)), f"{k}/3") for k in (1, 2, 3)]
+        self.assertEqual(sorted(sum(parts, [])), list(range(10)))
+
     def test_new_voices_and_sentences_stay_apart(self):
         todo, names = voices.plan([f"phrase {i}" for i in range(3000)], 2, ["eBay", "Yuka"])
         parts = {p: [t for t in todo if t[3] == p] for p in ("train", "new")}
