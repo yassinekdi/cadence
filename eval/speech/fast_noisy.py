@@ -7,7 +7,8 @@
     uv run --script eval/speech/fast_noisy.py choose            the clips, and their videos, which leave training for good
     uv run --script eval/speech/fast_noisy.py fetch <login@server>     their sound, only read on the server, then the set for cad
     uv run --script eval/speech/fast_noisy.py ask               at most 25 clips for cad hear: the most doubtful, and a few at random
-    uv run --script eval/speech/fast_noisy.py finish            leaves out the clips that the user refused
+    uv run --script eval/speech/fast_noisy.py finish [clip ...]    leaves out the clips that the user refused, except these: only a hesitation or a
+                                                                repeated word was missing, which cad does not count
 Everything is in ~/cadence-models, outside git. The texts are those that two models of three confirm, as in training. Clips where all differ are left out, so the real score is lower: compare versions."""
 import collections, hashlib, json, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -106,12 +107,13 @@ def ask():
           f"{sum(doubt(c) == 0 for c in picked.values()) / len(picked):.0%} of the {len(picked)} clips do not differ at all")
 
 
-def finish():
+def finish(*fine):
     """A refused clip leaves the set. The clips taken at random tell how many of the others are wrong too."""
     asked, answers = json.loads((OUT / "asked.json").read_text()), hear.answers("youtube-dev")
     if waiting := [i for i in asked["doubtful"] + asked["random"] if i not in answers]:
         raise SystemExit(f"{len(waiting)} clips still wait in cad hear youtube-dev")
-    refused = {i for i, a in answers.items() if a is not True}       # a remark too: the text is not exactly right
+    refused = {i for i, a in answers.items() if a is not True and i not in fine}       # a remark too: the text is not exactly right
+    store.save(OUT / "asked.json", {**asked, "fine": list(fine)})
     print(f"Refused: {sum(i in refused for i in asked['doubtful']) / DOUBTFUL:.0%} of the doubtful, {sum(i in refused for i in asked['random']) / RANDOM:.0%} of those at random")
     save([c for c in json.loads((OUT / "clips.json").read_text()) if c["id"] not in refused])
 

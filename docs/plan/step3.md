@@ -45,7 +45,7 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 | Sessions set aside (4 now) | One final check, scores only. The user labels them with `cad label` (D93) |
 | **Speech-MASSIVE** French, validation part: real people giving commands, 2,033 clips, 2.2 h | Measure only. Its licence is non-commercial (CC BY-NC-SA): never in training, never in git. Split in two (D125): `massive-dev` to choose checkpoints, `massive-final` for the final score |
 | **FLEURS** French (CC BY 4.0) | Checks that ordinary French does not get worse: `fleurs-dev` to choose versions, `fleurs-final` for the final score (D125) |
-| **`youtube-dev`**: 350 fast, noisy or normal clips from 60 YouTube videos (D134) | Measure only, to score speed and noise. The videos are in `~/cadence-models/training/heldout-videos.txt` and must never enter training |
+| **`youtube-dev`**: 349 fast, noisy or normal clips from 60 YouTube videos (D134) | Measure only, to score speed and noise. The videos are in `~/cadence-models/training/heldout-videos.txt` and must never enter training |
 | About 100 clips of real voices saying app names, from YODAS videos kept out of training | Measure only. The user decides on the doubtful ones |
 | The 120 generated recordings | Not used to judge: training has the same kind of voices |
 
@@ -62,7 +62,7 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 - **Right words by category (D132),** today's model, `massive-dev`: noisy, medium and quiet 90% each, under 3 s 87%, 3 to 10 s 91%, slow 88%, normal 90%. `fleurs-dev`: 3 to 10 s 94%, over 10 s 92%, normal 93%
 - **What these two sets cannot tell:** fast speech (33 words in `fleurs-dev`, 50 in `massive-dev`), and noise in `fleurs-dev` (71 words). `youtube-dev` is for this (D134)
 - **`youtube-dev`,** made by `eval/speech/fast_noisy.py`: today's model has 95%. Fast 94%, normal 95%; noisy 94%, quiet 95%; under 3 s 94%. Speed and this kind of noise cost it little. The set is easier than real life: clips where all the models differ are left out. The user's own noise costs much more (80% against 89% in a quiet room, on 97 words)
-  - 25 clips wait in `cad hear youtube-dev`: the 15 most doubtful and 10 at random. Then `fast_noisy.py finish` removes the wrong ones, and today's model is measured again
+  - Checked by the user on 2026-12-29: of 25 clips, 24 texts are right (14 of the 15 most doubtful, all 10 taken at random), without counting hesitations and repeated words. The wrong one is removed: 349 clips, and today's model keeps the same scores
   - Its videos were 0.95 h of the 36.9 h kept. `cad data` leaves them out; **the script that prepares the training mix must do it too**
 - The words come from the YODAS lists only. When Common Voice and the generated sentences are ready, add them to `vocabulary` in `cad/data.py`, then measure today's model again
 - Two plays of each clip differ by at most 0.25 point, so 2 plays are enough here
