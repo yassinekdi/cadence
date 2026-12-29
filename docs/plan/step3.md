@@ -135,9 +135,9 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 
 Start from the French checkpoint (`fr-de`, Zipformer recipe `zipformer_tdt.json`, `--partial-init`, same vocabulary, languages in the order `fr,de`). Its weights come from the INT4 file, so some training-only parts start from zero.
 
-- **Run A:** 70% ordinary French, 30% generated sentences (D105), about 3,000 steps
-- **Run B:** the same, with other voices and noise behind the speaker, writing only the main speaker (noise from MUSAN, CC BY 4.0)
-- Then, inside each run, average its last checkpoints (A and B are never mixed), do a short training in INT4, export, and `cad run`
+- **`fr-trial-plain`** (D136): 70% ordinary French, 30% generated sentences (D105), about 3,000 steps
+- **`fr-trial-noise`** (D136): the same clips, with other voices and noise behind the speaker, writing only the main speaker (noise from MUSAN, CC BY 4.0)
+- Then, inside each run, compare its last checkpoint, the average of the last 3 and of the last 5, and keep the best (the two runs are never mixed), do a short training in INT4, export, and `cad run`
 - First 100 steps: check speed, memory and the list of loaded weights. Stop if the forecast is over $10
 - **Every 500 steps:** error on training data and on data never trained on, right words on FLEURS and on the first half of Speech-MASSIVE, app names kept out of training. Stop if the training error falls while the other rises (overfitting), or if FLEURS drops
 - **Scores by category (D132):** right words by speaking speed, noise and length, with the groups of D112, and by words seen or never seen in training. The mix of the full run is adjusted from them, on the `dev` sets only. `cad run` shows them all, except on the `final` sets
@@ -163,7 +163,7 @@ Fallback if the French checkpoint cannot be trained or exported: the icefall Fre
 
 ## 5. Full run
 
-The better of A and B, with the full data and 10,000 to 15,000 steps.
+The better of `fr-trial-plain` and `fr-trial-noise`, with the full data and 10,000 to 15,000 steps.
 
 | | Now | Target |
 |---|---|---|
@@ -184,7 +184,7 @@ The sessions have only 53 commands: 4 points is 2 commands, about the gap betwee
 
 | | GPU time (estimate) | Price |
 |---|---|---|
-| Trial: setup, voices, runs A and B, INT4 | 6 to 10 h | $5 to $9 |
+| Trial: setup, voices, both runs, INT4 | 6 to 10 h | $5 to $9 |
 | Full run: voices, training, INT4 | 15 to 25 h | $13 to $22 |
 | Disk | | $5 to $10 |
 | One retry, if needed | | What is left of the $50 |
@@ -194,7 +194,7 @@ Basis: a [published run](https://arxiv.org/pdf/2310.11230) of a similar size pro
 ## 7. Back to the phone
 
 - `cad/speech.py`: a version file can name its model file. Today the name is fixed in `TinyASR.FILES`
-- New `versions/fr-trial-a.toml`, `fr-trial-b.toml`, then `fr-tuned.toml`, and the new test sets in `SETS` (`cad/store.py`)
+- New `versions/fr-trial-plain.toml`, `fr-trial-noise.toml`, then `fr-tuned.toml`, and the new test sets in `SETS` (`cad/store.py`)
 - `app/phone/build.gradle.kts` takes the new file. Same size and structure, so the speed should not change
 - On the Pixel 6a: at most 0.3 s behind during long talk, as today, and memory unchanged
 - The current model is kept, to go back at any time
