@@ -75,7 +75,9 @@ Plays the clips where only your ear can decide, one at a time, each with a quest
 
 ### `cad data [folders]`
 
-Describes the training data copied from the servers: what was kept, whether it is varied enough, and alerts when a limit of [step3.md](../plan/step3.md) is not met (D107, D112). French and English are always apart. With folder names, only those works.
+Draws the training data copied from the servers: whether it is varied enough, what is in it, what was lost, and alerts when a limit of [step3.md](../plan/step3.md) is not met (D107, D112). French and English are always apart. With folder names, only those works. In a wide terminal, both languages are side by side.
+
+`--details` adds why clips were kept or not, the sources, the app names, and what the app would do with the texts.
 
 - **Fast when nothing is new:** the result is kept, and calculated again only when the data, the validation words, the app names, the rules or the calculation changed. The last line says which
 - **Files:** the data is in `~/cadence-models/training/data/`, with the results in `dataset_stats.json` (French) and `dataset_stats-en.json` (English)

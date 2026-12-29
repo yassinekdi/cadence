@@ -1,5 +1,6 @@
 """The cad command: what is shown in the terminal."""
-import json
+import json, multiprocessing, os
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from statistics import median
 from typing import Annotated
@@ -325,51 +326,113 @@ def phone(device: Annotated[str | None, typer.Option("--device", help="Another d
 
 
 @app.command()
-def data(folders: Annotated[list[str] | None, typer.Argument(help="Works copied from the servers, in ~/cadence-models/training/data. Without it: all of them, French and English apart")] = None):
-    """Describe the training data: how much was kept, and whether it is varied enough."""
+def data(folders: Annotated[list[str] | None, typer.Argument(help="Works copied from the servers, in ~/cadence-models/training/data. Without it: all of them, French and English apart")] = None,
+         details: Annotated[bool, typer.Option("--details", help="Also why clips were kept or not, the app names, the actions")] = False):
+    """Describe the training data: whether it is varied enough, what is in it, and what was lost."""
     try:
         with screen.status("Looking for new results", spinner_style="cyan") as status:
             there = [training.FOLDER / f for f in folders] if folders else sorted(p.parent for p in training.FOLDER.glob("*/lists"))
             if not there:
                 raise store.Problem(f"Nothing in {training.FOLDER} yet")
-            found = []
-            for lang, works in training.by_language(there).items():
-                path, s, now, changed = training.saved(lang, works, everything=not folders)
-                if changed:
-                    status.update(f"{LANGUAGES[lang]}: calculating ({', '.join(changed)})")
-                    store.build_rules()
-                    s = training.report(lang, works, path, now)
-                found.append((lang, s, changed))
+            works = training.by_language(there)
+            found = {lang: training.saved(lang, w, everything=not folders) for lang, w in works.items()}
+            new = [lang for lang, (*_, changed) in found.items() if changed]
+            stats = {lang: s for lang, (_, s, _, _) in found.items()}
+            if new:
+                status.update("Calculating " + ", ".join(f"{LANGUAGES[lang]} ({', '.join(found[lang][3])})" for lang in new))
+                store.build_rules()
+                os.environ |= {f"{kind}_NUM_THREADS": "1" for kind in ("OPENBLAS", "OMP", "MKL")}     # one each: with more, they slow each other down
+                with ProcessPoolExecutor(len(new), mp_context=multiprocessing.get_context("spawn")) as pool:
+                    jobs = {lang: pool.submit(training.report, lang, works[lang], found[lang][0], found[lang][2]) for lang in new}
+                    stats |= {lang: job.result() for lang, job in jobs.items()}
     except store.Problem as problem:
         fail(problem)
-    for lang, s, changed in found:
-        describe_data(lang, s)
-        when = datetime.fromisoformat(s["calculated"]).strftime("%d %b %H:%M")
-        screen.print(Text(f"Calculated now. New: {', '.join(changed)}" if changed else f"Up to date: nothing new since {when}", style=SOFT))
+    shown = [described(lang, s, found[lang][3], details) for lang, s in stats.items()]
+    if len(shown) > 1 and screen.width >= len(shown) * (DATA_WIDTH + 4):
+        side = Table.grid(padding=(0, 4))
+        side.add_row(*shown)
+        shown = [side]
+    for one in shown:
+        screen.print(one)
 
 
-def describe_data(lang, s):
-    percent = lambda v: "-" if v is None else f"{v:.0%}"
-    parts = lambda d: "  ".join(f"{k} {percent(v)}" for k, v in d.items()) or "-"
-    t = table((f"Training data, {LANGUAGES[lang]}", "left"), ("", "left"))
-    t.add_row("Kept", f"[{MAIN}]{percent(s['kept'])}[/] of the hours: {s['hours_kept']:.2f} h of {s['hours_checked']:.2f} h, {s['clips']} clips")
-    t.add_row("Why", parts(s["why"]))
-    t.add_row("Source", parts(s["source"]))
-    t.add_section()
-    t.add_row("Voices", f"about {s['voices']}, in {s['videos']} videos. The 10 biggest videos: {percent(s['biggest_videos'])}")
+BAR, DATA_WIDTH = 20, 80        # characters: a bar of 20 has one per 5%
+PARTS = (("█", "cyan"), ("▒", "yellow"), ("░", "magenta"))      # different shapes too, for those who do not see the colours
+
+
+def bar(value, style, limit=None):
+    """A filled bar, with a line where the limit is."""
+    full = min(BAR, round(value * BAR))
+    cells = [("█", style)] * full + [("░", SOFT)] * (BAR - full)
+    if limit is not None:
+        cells[min(BAR - 1, round(limit * BAR))] = ("│", "bold white")
+    return Text.assemble(*cells)
+
+
+def split(shares):
+    """One bar for groups that make 100% together. The rounding never makes it longer or shorter."""
+    ends, total = [0], 0
+    for share in shares:
+        total += share
+        ends.append(round(total * BAR))
+    return Text.assemble(*((mark * (b - a), style) for (mark, style), a, b in zip(PARTS, ends, ends[1:])))
+
+
+def grid(names):
+    t = Table.grid(padding=(0, 1))
+    t.add_column(width=names, no_wrap=True)
+    t.add_column(width=BAR, no_wrap=True)
+    return t
+
+
+def described(lang, s, changed, details):
+    percent = training.percent
+    n = len(s["alerts"])
+    title = Text.assemble((f"{LANGUAGES[lang]} training data", MAIN), f"   {s['hours_kept']:.1f} h kept · about {s['voices']} voices · ",
+                          (f"{n} alert{'s' * (n != 1)}", BAD if n else GOOD))
+    varied = grid(17)
+    for name, value, limit, least in training.checks(s):
+        fine = training.right(value, limit, least)
+        style = GOOD if fine else BAD
+        varied.add_row(name, bar(value, style, limit), Text(f"{percent(value, limit):>6}", style=style),
+                       Text(f" {limit:>4.0%} at {'least' if least else 'most'}", style=SOFT), Text(" ✓" if fine else " ✗", style=style))
+    inside = grid(10)
     for name, groups in s["groups"].items():
-        t.add_row(name, parts(groups))
-    t.add_row("Words", f"{s['different_words']} different, {percent(s['validation_words_seen'])} of the validation words seen")
-    t.add_row("Hesitations, repeated words", f"{percent(s['hesitations'])} of the clips")
-    t.add_section()
-    for name, groups in s["rejected"].items():
-        t.add_row(f"Rejected, by {name.lower()}", parts(groups))
+        if groups:
+            legend = Text(" ").join(Text.assemble((mark, style), f" {g} {percent(v or 0)}") for (mark, style), (g, v) in zip(PARTS, groups.items()))
+            inside.add_row(name, split([v or 0 for v in groups.values()]), legend)
+    lost = grid(17)
+    lost.add_row("All clips", bar(s["kept"], "cyan"), f"{percent(s['kept']):>6}")
+    for g, rejected in s["rejected"]["Length"].items():
+        part = s["lost"].get(g)
+        lost.add_row(g.capitalize(), bar(1 - rejected, "cyan"), f"{percent(1 - rejected):>6}",
+                     Text(f" {percent(part)} of the lost hours" if part is not None else "", style=SOFT))
+    when = datetime.fromisoformat(s["calculated"]).strftime("%d %b %H:%M")
+    head = lambda text, more: Text.assemble("\n", (text, "bold"), (f"  {more}", SOFT))
+    return Group(title,
+                 head("1. Is it varied enough?", "│ is the target"), varied,
+                 head("2. What is in it?", "share of the hours"), inside,
+                 head("3. What did we lose?", "bar: share of the hours kept"), lost, "",
+                 *([more_details(s)] if details else []),
+                 Panel(Text("\n".join(s["alerts"]) or "Nothing"), title="Alerts", border_style=BAD if n else GOOD, box=box.ROUNDED, expand=False),
+                 Text(f"Calculated now. New: {', '.join(changed)}" if changed else f"Up to date: nothing new since {when}", style=SOFT), "")
+
+
+def more_details(s):
+    parts = lambda d: "  ".join(f"{k} {'-' if v is None else training.percent(v)}" for k, v in d.items()) or "-"
+    t = Table.grid(padding=(0, 2))
+    t.add_column(width=21)
+    t.add_column(max_width=DATA_WIDTH - 23)
+    t.add_row("Hours", f"{s['hours_kept']:.2f} h kept of {s['hours_checked']:.2f} h, {s['clips']} clips, {s['videos']} videos")
+    t.add_row("Kept or not, why", parts(s["why"]))
+    t.add_row("Source", parts(s["source"]))
+    t.add_row("Different words", str(s["different_words"]))
+    t.add_row("Kept, by background", parts({g: 1 - v for g, v in s["rejected"]["Background"].items()}))
     t.add_row("The app would act on", "  ".join(f"{a} {n}" for a, n in s["actions"].items()) or "no clip")
     t.add_row("App names", "  ".join(f"{a} {n}" for a, n in list(s["apps"].items())[:12]) or "none")
     if any(s["removed"].values()):
         t.add_row("Left out when merging", "  ".join(f"{k}: {n} clips" for k, n in s["removed"].items() if n))
-    screen.print(t)
-    screen.print(Panel(Text("\n".join(s["alerts"]) or "Nothing"), title="Alerts", border_style=BAD if s["alerts"] else GOOD, box=box.ROUNDED, expand=False))
+    return Group(Text("Details", style="bold"), t, "")
 
 
 KINDS = {"1": ("open an app", "open_app"), "2": ("go back", "go_back"), "3": ("home screen", "go_home"), "4": ("scroll down", "scroll_down"),

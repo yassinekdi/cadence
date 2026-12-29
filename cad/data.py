@@ -102,6 +102,8 @@ def describe(clips, prints, validation, apps, act=actions, lang="fr"):
     s |= {"videos": len(video), "biggest_videos": sum(v for _, v in video.most_common(10)) / seconds(kept),
           "voices": voices([prints[c["id"]] for c in kept if c["speech"] >= 1.5 and c["id"] in prints])}
     s["groups"], s["rejected"] = {}, {}
+    dropped = [c for c in clips if not c["kept"]]
+    s["lost"] = {g: share([c for c in dropped if group("Length", c) == g], dropped) for g, _ in GROUPS["Length"][1]}
     for name, (_, limits) in GROUPS.items():
         known = [c for c in kept if group(name, c)]
         s["groups"][name] = {g: share([c for c in known if group(name, c) == g], known) for g, _ in limits} if known else {}
@@ -120,20 +122,41 @@ def describe(clips, prints, validation, apps, act=actions, lang="fr"):
     return s
 
 
+def checks(s):
+    """The limits of step3.md: (name, value, limit, whether the limit is a minimum). Those on commands are for the generated voices, not for ordinary speech."""
+    g = s["groups"]
+    speed = max(g["Speed"], key=g["Speed"].get, default=None)
+    found = [("Under 3 s", g["Length"].get("under 3 s", 0), 0.2, True),
+             ("Noisy", g["Background"].get("noisy", 0), 0.2, True),
+             (f"{speed} speed".capitalize(), g["Speed"].get(speed), 0.8, False),
+             ("Words covered", s["validation_words_seen"], 0.95, True),
+             ("Hesitations", s["hesitations"], 0.05, True),
+             ("10 biggest videos", s["biggest_videos"], 0.05, False)]
+    return [c for c in found if c[1] is not None]
+
+
+def right(value, limit, least):
+    return value >= limit if least else value <= limit
+
+
+def percent(value, limit=None):
+    """With decimals when the value would look equal to its limit without being so."""
+    decimals = 0
+    while limit is not None and value != limit and decimals < 3 and f"{value:.{decimals}%}" == f"{limit:.{decimals}%}":
+        decimals += 1
+    return f"{value:.{decimals}%}"
+
+
+MEANING = {"Under 3 s": "Too few short clips", "Noisy": "Too few noisy clips", "Words covered": "Too few of the validation words are in the data",
+           "Hesitations": "Too few clips with hesitations or repeated words", "10 biggest videos": "The 10 biggest videos take too many hours"}
+
+
 def alerts(s):
-    """The limits of step3.md. Those on commands are for the generated voices, not for ordinary speech."""
-    g, found = s["groups"], []
-    add = lambda bad, text: found.append(text) if bad else None
-    add(s["biggest_videos"] > 0.05, f"The 10 biggest videos are {s['biggest_videos']:.0%} of the hours, 5% at most")
-    add(g["Background"].get("noisy", 0) < 0.2, f"Noisy clips are {g['Background'].get('noisy', 0):.0%} of the hours, 20% at least")
-    add(g["Length"].get("under 3 s", 0) < 0.2, f"Clips under 3 s are {g['Length'].get('under 3 s', 0):.0%} of the hours, 20% at least")
-    for name, part in g["Speed"].items():
-        add(part > 0.8, f"Speaking speed: {part:.0%} is {name}, 80% at most")
-    seen = s["validation_words_seen"]
-    add(seen is not None and seen < 0.95, f"{seen or 0:.0%} of the validation words are in the data, 95% at least")
-    add(s["hesitations"] < 0.05, f"{s['hesitations']:.0%} of the clips have hesitations or repeated words, 5% at least")
+    found = [f"{MEANING.get(name, f'Too much {name.lower()}')}: {percent(value, limit)}, {limit:.0%} at {'least' if least else 'most'}"
+             for name, value, limit, least in checks(s) if not right(value, limit, least)]
     r = s["rejected"]["Background"]
-    add(r.get("noisy", 0) > 2 * r.get("quiet", 1), "Noisy clips are rejected twice as often as quiet ones")
+    if r.get("noisy", 0) > 2 * r.get("quiet", 1):
+        found.append("Noisy clips are rejected twice as often as quiet ones")
     return found
 
 

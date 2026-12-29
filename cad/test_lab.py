@@ -168,6 +168,14 @@ class Phone(unittest.TestCase):
             (work / "lists/fr000-00000001.jsonl").write_text("two")
             self.assertEqual(data.saved("fr", [work])[3], ["clips"])
 
+    def test_alerts_follow_the_limits(self):
+        s = {"groups": {"Length": {"under 3 s": 0.11}, "Background": {"noisy": 0.48}, "Speed": {"slow": 0.1, "normal": 0.85, "fast": 0.05}},
+             "validation_words_seen": 0.9496, "hesitations": 0.05, "biggest_videos": 0.01, "rejected": {"Background": {"noisy": 0.5, "quiet": 0.2}}}
+        self.assertEqual(data.alerts(s), ["Too few short clips: 11%, 20% at least", "Too much normal speed: 85%, 80% at most",
+                                          "Too few of the validation words are in the data: 94.96%, 95% at least",
+                                          "Noisy clips are rejected twice as often as quiet ones"])
+        self.assertEqual((data.percent(0.95, 0.95), data.percent(0.949, 0.95), data.percent(0.3, 0.95)), ("95%", "94.9%", "30%"))
+
 
 if __name__ == "__main__":
     unittest.main()
