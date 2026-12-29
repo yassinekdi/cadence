@@ -64,7 +64,7 @@ Filled after each training: what worked, what did not, the measured speed and co
 
 - **Less sound than planned:** 19.6 h and not 30 h, because the clips last 2.4 seconds. At 30% of the mix, each one is heard about 7 times in 3,000 steps, not 5: watch the overfitting on generated clips
 - **Speed:** one program uses 15% of an RTX 4090. Three together, 32 clips at a time, use 98% and 17 of 24 GB: 19.6 h of voices in about 56 minutes
-- **Quality:** on 1,000 random clips, Cohere or GigaAM confirm 87%. The others are nearly all another spelling or words that sound the same. The user listened to 25 of the most doubtful: 24 are right, only "SeLoger" is said badly (48 clips)
+- **Quality:** on 1,000 random clips, Cohere or GigaAM confirm 87%. The others are nearly all another spelling or words that sound the same. The user listened to 25 of the most doubtful: 24 are right, only "SeLoger" is said badly. Its 47 clips are left out by `mix.py` (D148)
 - **Renting:** RTX 4090s are rare. Only EU-CZ-1 had one with network storage, and it took several tries. The key needs write access to pods and network volumes
-- **Copying to a data server:** through the user's computer, 0.27 MB/s. Straight from the machine, 1.3 GB in 17 seconds: the data server fetches, with the key of the machine lent by `ssh -o ForwardAgent=SOCKET` from an agent that holds only this key. The machine still gets no key
+- **Copying to a data server:** through the user's computer, 0.27 MB/s. Straight from the machine, 1.3 GB in 17 seconds: the data server fetches, with the key of the machine lent only during the copy (`direct.sh`, D149). The machine still gets no key
 - **Lost for nothing:** about 10 minutes of GPU ($0.15) after an installation that failed unseen. `job.py` now watches every long command

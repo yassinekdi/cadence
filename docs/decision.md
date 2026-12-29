@@ -151,6 +151,8 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D145 | 2026-12-29 | $20 are loaded for the trial, and it stops at $5 left instead of $2. A run that is nearly finished may end first. Refines D139 | $15 stay the normal limit, but a run at 99% is not thrown away to save a few cents | Replaced by D146 |
 | D146 | 2026-12-29 | $20 are loaded for the trial, and it stops at $5 left. If the money is enough to finish what already runs, it is finished. Refines D139, replaces D145 | A run that can be finished is not thrown away | Active |
 | D147 | 2026-12-29 | The trial is done by two new sessions: one makes the voices in the evening, and the user listens and approves. The other runs the training at night, once the French data of `maystro` is ready. Refines D143 | The user sees the voices before sleeping, no GPU waits for `maystro`, and each session has its memory free | Active |
+| D148 | 2026-12-29 | The 47 generated clips that say "SeLoger" are left out of the training, not made again | The voices say it badly, the user heard it. It is 0.2% of the clips, and the model must not learn a wrong pronunciation | Active |
+| D149 | 2026-12-29 | The voices go straight from the rented machine to `nutristory`, not through the user's computer. The machine still gets no key: the server borrows the key of the machine during the copy | The user's connection sends 0.27 MB per second. Direct, 1.3 GB took 17 seconds, and no GPU waits for a copy | Active |
 
 ## Open
 

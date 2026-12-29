@@ -11,6 +11,7 @@ from pathlib import Path
 
 NEW = 2                 # % of the videos kept out of training, to check
 CHECK_SECONDS = 1500    # of each small set: enough to compare, quick to run
+BADLY_SAID = ("SeLoger",)          # app names that the generated voices say badly: their clips are left out (D148)
 SHORTEST, LONGEST = 1.0, 40.0     # start.py gives the trainer the same limit
 
 
@@ -22,6 +23,10 @@ def part(key, percent=NEW):
 def plain(text):
     text = unicodedata.normalize("NFD", text.lower().replace("œ", "oe"))
     return re.findall(r"[a-z0-9]+", "".join(c for c in text if not unicodedata.combining(c)))
+
+
+def well_said(clips):
+    return [c for c in clips if not says(c["text"], BADLY_SAID)]
 
 
 def says(text, names):
@@ -153,6 +158,8 @@ def main():
     sources, checks = {}, {}
     for n, name in enumerate(("ordinary", "generated")):
         clips = rows(a.data / f"{name}.jsonl")
+        if name == "generated":
+            clips = well_said(clips)
         sources[name] = [c for c in clips if c["part"] == "train"]
         random.Random(n).shuffle(sources[name])                 # the trainer only shuffles inside a buffer
         cuts(sources[name], a.data / name, a.lang, a.out / f"{name}.jsonl.gz")

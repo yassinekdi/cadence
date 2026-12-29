@@ -27,6 +27,9 @@ class Mix(unittest.TestCase):
         self.assertEqual(kept[0]["file"], "fr000-00000000/a.flac")
         self.assertEqual(gone, {"video kept for a test": 1, "name kept for a test": 1, "twice": 1, "too short or too long": 1})
 
+    def test_badly_said_names_are_left_out(self):
+        self.assertEqual([c["text"] for c in mix.well_said([{"text": "Ouvre SeLoger."}, {"text": "Ouvre Deezer."}])], ["Ouvre Deezer."])
+
     def test_the_share_is_in_hours(self):
         o, g = mix.weights([{"seconds": 6}] * 10, [{"seconds": 3}] * 10, 0.3)
         self.assertAlmostEqual(o + g, 1)
