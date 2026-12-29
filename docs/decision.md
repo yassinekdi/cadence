@@ -134,6 +134,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D128 | 2026-12-28 | "Carrefour" goes back in training, and "Shein" replaces it among the 20 app names kept out | "Carrefour" is also an ordinary French word: every real clip that says it would have been removed. Done before any training voice was made | Active |
 | D129 | 2026-12-28 | The real voices saying app names are prepared on the user's computer: the texts of about 40 public YODAS v3 files, and about 200 videos, each deleted once its sentence is cut out. Exception to D104, like D117 | The texts are apart from the sound and one video can be fetched alone, so only small clips are kept. No server needed | Active |
 | D130 | 2026-12-28 | Every doubt about a sound goes through one command, `cad hear`: one clip at a time, answered by yes, no or a remark. Agents add their clips to it, in all sessions | Asked by the user, after trying it on the app names: always the same place to check | Active |
+| D131 | 2026-12-29 | The 100 h of English stay as they are, on `nutristory`. No other English source is added, and what to do with English is decided once the French steps of `step3.md` are finished. Completes D124 | Clips under 3 s are only 9% of the hours, but 37% of the clips. What is missing is mostly commands and app names, which more YouTube would not bring. The French result will show if the method works, and which mix is needed | Active |
 
 ## Open
 

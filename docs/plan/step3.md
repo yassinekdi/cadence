@@ -119,6 +119,8 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 - **English tested on the user's computer on 2026-12-28:** on the user's 20 clips (10 sentences, noisy and quiet), 90% are kept and 94% of those are fully right; Cohere alone has 75% fully right. On 30 minutes of public sound, 66% of the hours are kept (52% in clips over 10 s). Small samples: a first idea only
 - **1 h English sample on `nutristory`, 2026-12-28:** 68% of the hours kept (57% in clips over 10 s), 15 minutes per hour checked, at least 5.4 GB of memory left free. 30% noisy, 8% under 3 s (20% wanted). The processor is the limit, not the memory
 - **100 h of English kept (D124):** done on 2026-12-29, in 33 hours on `nutristory` without an error or a restart (name of the work: `english`, 6.4 GB). 73% of the 137 h checked are kept (64% in clips over 10 s): 54,571 clips, about 5,250 voices, 38% noisy, hesitations in 13%. Alerts: clips under 3 s 9% (20% wanted), normal speed 84% (80% at most), validation words just under 95%. The sound stays on `nutristory`, the lists and voices are also in `~/cadence-models/training/data/english/`
+- **English waits (D131):** the data stays as it is until the French steps are finished. If English is trained then, the suggestion is the same mix as in French: Common Voice in English, and generated commands
+- **Short clips:** by number, they are 37% of the English clips and 35% of the French sample, but about 10% of the hours. Common Voice and the generated commands should bring more: check with `cad data` that the full French mix reaches 20% of the hours before renting a GPU
 - **Actions and app names** are counted on the user's computer by `cad data`, not on the server: no Java needed there
 
 ## 4. Trial (at most $10)
