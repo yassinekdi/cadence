@@ -79,6 +79,8 @@ Plays the clips where only your ear can decide, one at a time, each with a quest
 
 Draws the training data copied from the servers: whether it is varied enough, what is in it, what was lost, and alerts when a limit of [step3.md](../plan/step3.md) is not met (D107, D112). French and English are always apart. With folder names, only those works. In a wide terminal, both languages are side by side.
 
+Every share comes with its total: `11%  4.1 h  7.9k` is 11% of the hours, 4.1 hours, 7,900 clips. For the words covered, it is the validation words seen, of all of them. The shares are of the hours, except hesitations: of the clips.
+
 `--details` adds why clips were kept or not, the sources, the app names, and what the app would do with the texts.
 
 - **Fast when nothing is new:** the result is kept, and calculated again only when the data, the validation words, the app names, the rules or the calculation changed. The last line says which

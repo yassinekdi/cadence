@@ -103,6 +103,7 @@ def describe(clips, prints, validation, apps, act=actions, lang="fr"):
          "why": {why: share([c for c in clips if c["why"] == why], clips) for why, _ in Counter(c["why"] for c in clips).most_common()},
          "source": {f: share([c for c in kept if c["file"].startswith(f)], kept) for f in sorted({c["file"].split("-")[0] for c in kept})}}
     video = Counter()
+    size = lambda some: {"hours": seconds(some) / 3600, "clips": len(some)}
     for c in kept:
         video[c["video"]] += c["seconds"]
     s |= {"videos": len(video), "biggest_videos": sum(v for _, v in video.most_common(10)) / seconds(kept),
@@ -117,11 +118,15 @@ def describe(clips, prints, validation, apps, act=actions, lang="fr"):
             s["rejected"][name] = {g: 1 - share([c for c in some if c["kept"]], some) for g, _ in limits
                                    if (some := [c for c in clips if group(name, c) == g])}
     texts = [words(c["text"], lang) for c in kept]
+    s["sizes"] = {"10 biggest videos": size([c for c in kept if c["video"] in biggest])}       # the totals behind the shares
+    s["checked"] = {g: size([c for c in clips if group("Length", c) == g])["hours"] for g, _ in GROUPS["Length"][1]}
     known = {w for t in texts for w in t}
     asked = [w for line in validation for w in words(line, lang)]
     hesitates = [bool(HESITATIONS & set(re.findall(r"\w+", c["text"].lower()))) or any(a == b for a, b in zip(t, t[1:])) for c, t in zip(kept, texts)]
     s |= {"different_words": len(known), "validation_words_seen": sum(w in known for w in asked) / len(asked) if asked else None,
-          "hesitations": sum(hesitates) / len(kept)}
+        s["sizes"][name] = {g: size([c for c in known if group(name, c) == g]) for g, _ in limits}
+          "hesitations": sum(hesitates) / len(kept), "validation_words": [sum(w in known for w in asked), len(asked)]}
+    s["sizes"]["Hesitations"] = size([c for c, h in zip(kept, hesitates) if h])
     s["actions"] = dict(Counter(a for a in act([c["text"] for c in kept], apps) if a).most_common())
     s["apps"] = dict(Counter(a for a in apps for c in kept if re.search(rf"\b{re.escape(a)}\b", c["text"], re.I)).most_common())
     s["alerts"] = alerts(s)

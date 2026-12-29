@@ -396,6 +396,15 @@ def split(shares):
     return Text.assemble(*((mark * (b - a), style) for (mark, style), a, b in zip(PARTS, ends, ends[1:])))
 
 
+def short(n):
+    """12345: 12.3k"""
+    return f"{n / 1000:.1f}k" if n >= 1000 else str(n)
+
+
+def total(size):
+    return f"{size['hours']:>5.1f} h {short(size['clips']):>5}"
+
+
 def grid(names):
     t = Table.grid(padding=(0, 1))
     t.add_column(width=names, no_wrap=True)
@@ -406,30 +415,35 @@ def grid(names):
 def described(lang, s, changed, details):
     percent = training.percent
     n = len(s["alerts"])
-    title = Text.assemble((f"{LANGUAGES[lang]} training data", MAIN), f"   {s['hours_kept']:.1f} h kept · about {s['voices']} voices · ",
+    title = Text.assemble((f"{LANGUAGES[lang]} training data", MAIN), f"   {s['hours_kept']:.1f} h kept · {short(s['clips'])} clips · about {s['voices']} voices · ",
                           (f"{n} alert{'s' * (n != 1)}", BAD if n else GOOD))
     varied = grid(17)
     for name, value, limit, least in training.checks(s):
         fine = training.right(value, limit, least)
         style = GOOD if fine else BAD
+        sizes = s["sizes"]
+        size = {"Under 3 s": sizes["Length"].get("under 3 s"), "Noisy": sizes["Background"].get("noisy")}.get(name) or sizes.get(name) \
+            or sizes["Speed"].get(name.removesuffix(" speed").lower())
         varied.add_row(name, bar(value, style, limit), Text(f"{percent(value, limit):>6}", style=style),
+                       total(size) if size else "{} of {}".format(*map(short, s["validation_words"])),
                        Text(f" {limit:>4.0%} at {'least' if least else 'most'}", style=SOFT), Text(" ✓" if fine else " ✗", style=style))
     inside = grid(10)
     for name, groups in s["groups"].items():
         if groups:
-            legend = Text(" ").join(Text.assemble((mark, style), f" {g} {percent(v or 0)}") for (mark, style), (g, v) in zip(PARTS, groups.items()))
-            inside.add_row(name, split([v or 0 for v in groups.values()]), legend)
+            legend = [Text.assemble((mark, style), f" {g} {percent(v or 0)}\n", (f"  {total(s['sizes'][name][g]).strip()}", SOFT))
+                      for (mark, style), (g, v) in zip(PARTS, groups.items())]
+            inside.add_row(name, split([v or 0 for v in groups.values()]), *legend)
     lost = grid(17)
-    lost.add_row("All clips", bar(s["kept"], "cyan"), f"{percent(s['kept']):>6}")
+    lost.add_row("All clips", bar(s["kept"], "cyan"), f"{percent(s['kept']):>6}", f"{s['hours_kept']:>5.1f} of {s['hours_checked']:.1f} h")
     for g, rejected in s["rejected"]["Length"].items():
         part = s["lost"].get(g)
         lost.add_row(g.capitalize(), bar(1 - rejected, "cyan"), f"{percent(1 - rejected):>6}",
-                     Text(f" {percent(part)} of the lost hours" if part is not None else "", style=SOFT))
+                     f"{s['checked'][g] * (1 - rejected):>5.1f} of {s['checked'][g]:.1f} h", Text(f" {percent(part)} of the loss" if part is not None else "", style=SOFT))
     when = datetime.fromisoformat(s["calculated"]).strftime("%d %b %H:%M")
     head = lambda text, more: Text.assemble("\n", (text, "bold"), (f"  {more}", SOFT))
     return Group(title,
-                 head("1. Is it varied enough?", "│ is the target"), varied,
-                 head("2. What is in it?", "share of the hours"), inside,
+                 head("1. Is it varied enough?", "│ is the target. Then hours and clips"), varied,
+                 head("2. What is in it?", "share of the hours. Under it: hours and clips"), inside,
                  head("3. What did we lose?", "bar: share of the hours kept"), lost, "",
                  *([more_details(s)] if details else []),
                  Panel(Text("\n".join(s["alerts"]) or "Nothing"), title="Alerts", border_style=BAD if n else GOOD, box=box.ROUNDED, expand=False),
