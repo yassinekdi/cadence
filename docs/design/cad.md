@@ -39,6 +39,7 @@ Plays the same recordings to one or several versions, side by side. The others a
 
 - **Saves:** the scores in `results/lab.jsonl` (in git), the texts in `~/cadence-models/lab/` (never in git)
 - **Colours:** green or red only when every run agrees
+- **Seen in training, never seen:** the right words, split by whether the word is in the training texts copied to the computer (D132). Never seen shows if a version can write new words. The list grows with the data, so compare versions inside the same run. Not shown for `names`
 
 ### `cad history [version]`
 

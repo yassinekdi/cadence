@@ -145,8 +145,8 @@ def act(version, heard, clips):
         heard[answer["id"]]["steps"] = [{**s, "at": round(s["at"] - heard[answer["id"]]["shift"], 2)} for s in answer["steps"]]
 
 
-def judge(version, clip, h):
-    """Adds to h when each word and each expected action came, and the wrong actions."""
+def judge(version, clip, h, seen=None):
+    """Adds to h when each word and each expected action came, and the wrong actions. seen: the words of the training data in this language."""
     languages = version["speech"]["languages"]
     language = 0 if languages == ["auto"] else languages.index(clip["lang"]) if clip["lang"] in languages else None
     said, final, texts = scored(clip["text"], clip["lang"]), [], []
@@ -168,6 +168,7 @@ def judge(version, clip, h):
         right = ({0} if named(text, names) else set()) if names else found(said, scored(text, clip["lang"]))
         since = {i: since.get(i, at) for i in right}    # a word that disappears starts again
     h["texts"], h["words"], h["said"] = texts, since, len(said)
+    h["new"] = [i for i, w in enumerate(said) if w not in seen] if seen and not names else None     # words never seen in training (D132)
 
     known = lambda a: a["action"] in version["rules"]["actions"]
     plain = lambda a: (a["action"], (a.get("name") or "").replace("\xa0", " "))
@@ -193,7 +194,11 @@ def score(heard):
     times = lambda key: [t for h in heard for t in h[key].values()]
     middle = lambda values: round(statistics.median(values), 2) if values else None
     n = len(runs)
-    return {"words": total(lambda h: h["said"]) // n, "words_right": each(lambda h: len(h["words"])),
+    known = [h for h in heard if h.get("new") is not None]
+    new = {} if not known else {"words_new": sum(len(h["new"]) for h in known) // n, "words_seen": sum(h["said"] - len(h["new"]) for h in known) // n,
+                                "words_new_right": [sum(i in h["new"] for h in known if h["run"] == r for i in h["words"]) for r in runs],
+                                "words_seen_right": [sum(i not in h["new"] for h in known if h["run"] == r for i in h["words"]) for r in runs]}
+    return {**new, "words": total(lambda h: h["said"]) // n, "words_right": each(lambda h: len(h["words"])),
             "commands": total(lambda h: h["expected"]) // n, "commands_right": each(lambda h: len(h["right"])),
             "wrong_actions": each(lambda h: len(h["wrong"])), "word_at": middle(times("words")), "action_at": middle(times("right"))}
 
@@ -212,8 +217,8 @@ def understood(clips, versions):
     return left
 
 
-def run(versions, set_name, runs, progress=lambda done, total: None):
-    """{version name: heard}, and the lines for the history."""
+def run(versions, set_name, runs, progress=lambda done, total: None, vocabulary=lambda lang: set()):
+    """{version name: heard}, and the lines for the history. vocabulary: gives the words of the training data in a language."""
     clips = understood(store.recordings(set_name), versions)
     if not (store.LAB / "apps.json").exists():
         raise store.Problem(f"The list of apps is missing: {store.LAB / 'apps.json'}")
@@ -242,11 +247,12 @@ def run(versions, set_name, runs, progress=lambda done, total: None):
     for name, folder in folders.items():
         heard[name] = [h for r in range(runs) for h in json.loads((folder / f"{r}.json").read_text())]
     by_id = {c["id"]: c for c in clips}
+    seen = {lang: vocabulary(lang) for lang in sorted({c["lang"] for c in clips})}
     for v in versions:
         heard[v["name"]].sort(key=lambda h: (h["run"], h["id"]))
         act(v, heard[v["name"]], clips)
         for h in heard[v["name"]]:
-            judge(v, by_id[h["id"]], h)
+            judge(v, by_id[h["id"]], h, seen[by_id[h["id"]]["lang"]])
 
     now = datetime.now()
     run_id = now.strftime("%Y%m%d-%H%M%S")
@@ -258,6 +264,8 @@ def run(versions, set_name, runs, progress=lambda done, total: None):
               "settings": {k: v[k] for k in ("speech", "rules")}, "code": code,
               "model": store.digest(*speech.kind(v["speech"]).files(v["speech"]["languages"])),
               "recordings": {"set": set_name, "count": len(clips), "id": data}, "device": "computer", "runs": runs,
+              # Which training data the words were compared with: the scores by seen and new words only compare with the same one
+              "vocabulary": {lang: {"words": len(w), "id": hashlib.sha256(" ".join(sorted(w)).encode()).hexdigest()[:10]} for lang, w in seen.items() if w},
               "scores": {**score(heard[v["name"]]), "computing": json.loads((folders[v["name"]] / "computing.json").read_text())}} for v in versions]
     for l in lines[1:]:   # how much later than the first version, for the history
         late = [g for r in gaps(heard[versions[0]["name"]], heard[l["version"]], "right") for g in r]

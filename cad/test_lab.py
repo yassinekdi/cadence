@@ -75,6 +75,15 @@ class Lab(unittest.TestCase):
         s = score([h, {**h, "run": 1, "right": {}}])
         self.assertEqual((s["commands"], s["commands_right"], s["wrong_actions"]), (1, [1, 0], [1, 1]))
 
+    def test_words_never_seen_in_training(self):
+        h = heard([(1.0, "commit", "Ouvre Chrome")])
+        judge(VERSION, self.clip, h, {"ouvre"})
+        s = score([h, {**h, "run": 1, "words": {0: 1.0}}])
+        self.assertEqual((s["words_seen"], s["words_seen_right"], s["words_new"], s["words_new_right"]), (1, [1, 1], 1, [1, 0]))
+        h = heard([])
+        judge(VERSION, self.clip, h)
+        self.assertNotIn("words_new", score([h]))       # no training data: nothing to compare with
+
     def test_the_same_command_twice(self):
         back = lambda at: {"action": "go_back", "at": at}
         h = heard([], [step(None, 1.5, "go_back"), step(None, 4, "go_back"), step(None, 30, "go_back")])

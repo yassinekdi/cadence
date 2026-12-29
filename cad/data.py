@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 import numpy as np
 from . import store
-from .lab import HESITATIONS, words
+from .lab import HESITATIONS, scored, words
 
 FOLDER = store.HOME / "training/data"               # one folder per work, copied from the server: lists/ and voices/
 # Texts of FLEURS, dev part, and the file where the statistics are saved
@@ -52,6 +52,12 @@ def read(folders):
             with np.load(path) as z:
                 prints.update(zip(z["ids"].tolist(), z["prints"].astype(np.float32)))
     return clips, prints, {"twice": twice, "over the limit per video": over}
+
+
+def vocabulary(lang):
+    """Every word of the clips kept in this language, written as cad run compares them (D132). Empty without training data."""
+    texts = {c["text"] for path in FOLDER.glob(f"*/lists/{lang}*.jsonl") for line in path.read_text().splitlines() if (c := json.loads(line))["kept"]}
+    return {w for t in texts for w in scored(t, lang)}
 
 
 def voices(prints):

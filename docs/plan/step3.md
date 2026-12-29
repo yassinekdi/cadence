@@ -57,6 +57,8 @@ Status: written on 2026-12-27 (D99), reviewed with the user the same day (D104 t
 | `fleurs-dev` | 289 | 92.8% |
 | `fleurs-final` | 676 | 92.1% |
 
+- **Words seen or never seen in training (D132),** today's model, against the French data of 2026-12-29 (36.9 h). `fleurs-dev`: 95% of the words seen, 71% of the 585 never seen. `massive-dev`: 93%, and 48% of the 474 never seen. That 48% is too low to be true: about a third of the misses are the word "olly" and ways of writing ("l' alarme" with a space, "plait"). Compare versions with each other, not seen with never seen: the new words are often names, harder for any model
+- The words come from the YODAS lists only. When Common Voice and the generated sentences are ready, add them to `vocabulary` in `cad/data.py`, then measure today's model again
 - Two plays of each clip differ by at most 0.25 point, so 2 plays are enough here
 - Speech-MASSIVE has only 1 command per half that today's app knows: it measures right words, not commands
 - The sets are made by `eval/speech/open_sets.py` in `~/cadence-models/audio-<set>`
@@ -132,6 +134,7 @@ Start from the French checkpoint (`fr-de`, Zipformer recipe `zipformer_tdt.json`
 - Then, inside each run, average its last checkpoints (A and B are never mixed), do a short training in INT4, export, and `cad run`
 - First 100 steps: check speed, memory and the list of loaded weights. Stop if the forecast is over $10
 - **Every 500 steps:** error on training data and on data never trained on, right words on FLEURS and on the first half of Speech-MASSIVE, app names kept out of training. Stop if the training error falls while the other rises (overfitting), or if FLEURS drops
+- **Scores by category (D132):** right words by speaking speed, noise and length, with the groups of D112, and by words seen or never seen in training. The mix of the full run is adjusted from them, on the `dev` sets only. Seen and never seen are in `cad run`; the other three are still to be built, before the trial
 - After export, `cad` also shows recall (commands right), precision (100% minus wrong actions) and F1, for all commands and for app names alone
 
 If ordinary French gets worse, the trainer can keep the model close to the original (distillation). The published launcher turns this off, so we would call the trainer directly.

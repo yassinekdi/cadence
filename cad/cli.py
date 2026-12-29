@@ -105,6 +105,9 @@ def summary(heard, lines):
         if len({str(x.get(key)) for x in speeches}) > 1:
             t.add_row("Low CPU mode" if key == "low_cpu" else key.replace("_", " ").capitalize(), *(said(x.get(key)) for x in speeches))
     row(f"Right words [{SOFT}](of {first['words']})[/]", lambda s: spread(s["words_right"], every(s["words"], s["words_right"])), ("words_right", 1))
+    for label, key in (("seen in training", "words_seen"), ("never seen", "words_new")):
+        if first.get(key):
+            row(f"  {label} [{SOFT}](of {first[key]})[/]", lambda s: spread(s[f"{key}_right"], every(s[key], s[f"{key}_right"])), (f"{key}_right", 1))
     row(f"Right commands [{SOFT}](of {first['commands']})[/]", lambda s: spread(s["commands_right"], every(s["commands"], s["commands_right"])), ("commands_right", 1))
     row("Wrong actions, of those that ran", lambda s: spread(s["wrong_actions"], ran(s)), ("wrong_actions", -1))
     if len(names) > 1:
@@ -170,7 +173,7 @@ def run(versions: Annotated[list[str], typer.Argument(help="Files of versions/, 
         with Progress(SpinnerColumn(style="cyan"), TextColumn("{task.description}"), BarColumn(complete_style="cyan"), TextColumn("{task.percentage:.0f}%"),
                       TimeElapsedColumn(), console=screen, transient=True) as bar:
             task = bar.add_task("Listening", total=None)
-            heard, lines = lab.run(chosen, recordings, runs, lambda done, total: bar.update(task, completed=done, total=total))
+            heard, lines = lab.run(chosen, recordings, runs, lambda done, total: bar.update(task, completed=done, total=total), training.vocabulary)
         clips = store.recordings(recordings)
     except store.Problem as problem:
         fail(problem)
