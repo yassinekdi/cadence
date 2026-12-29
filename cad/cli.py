@@ -146,6 +146,7 @@ def home(context: typer.Context):
     for command, what in (("cad run v0 v0-low-cpu", "Same recordings through several versions, side by side"),
                           ("cad history", "Results over time"),
                           ("cad phone", "Real sessions: delays, missed commands, samples"), ("cad label", "Write down what was really said in the sessions"),
+                          ("cad hear", "Listen to the doubtful clips, and answer yes or no"), ("cad data", "Training data: is it varied enough"),
                           ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
         t.add_row(command, what)
     screen.print(t)

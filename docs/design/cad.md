@@ -1,0 +1,81 @@
+# The `cad` command
+
+`cad` is the Lab: it measures every version of Cadence the same way (D84 to D87), and shows the real sessions and the training data. This page lists every command. `cad <command> --help` gives the same options in the terminal.
+
+Install it once, from the repository: `uv tool install --editable .` Changes to the code then apply at once.
+
+## Which command for what
+
+| I want to | Command |
+|---|---|
+| See the commands and the versions that exist | `cad` |
+| Know if a version is better than another | `cad run v0 <version>` |
+| See the past results | `cad history` |
+| See what a version is made of | `cad show v0` |
+| Know how the app does on the real phone | `cad phone` |
+| Write down what I really said in the sessions | `cad label` |
+| Answer the doubts about a sound | `cad hear` |
+| Know if the training data is good | `cad data` |
+
+## Measure
+
+### `cad run <versions>`
+
+Plays the same recordings to one or several versions, side by side. The others are compared with the first. A version is a file of `versions/`, without `.toml`.
+
+| Option | What it does | Without it |
+|---|---|---|
+| `--on <recordings>` | Which recordings, see below | `noisy` |
+| `--runs <n>`, `-n` | How many times each recording is played, 1 to 9. One run proves little | 4 |
+| `--details`, `-d` | Also shows each command | |
+
+| Recordings | What they are |
+|---|---|
+| `noisy`, `quiet` | The user's 30 sentences, in noise and in a quiet room |
+| `sessions` | What the phone saved, training sessions only |
+| `names` | Real voices saying app names |
+| `massive-dev`, `fleurs-dev` | Open French sets, to choose between versions |
+| `massive-final`, `fleurs-final` | For the last score only (D125) |
+
+- **Saves:** the scores in `results/lab.jsonl` (in git), the texts in `~/cadence-models/lab/` (never in git)
+- **Colours:** green or red only when every run agrees
+
+### `cad history [version]`
+
+The results over time, with the code behind each one. `--last <n>` (`-l`) sets how many, 20 without it. A wide terminal also shows the recordings and the code.
+
+### `cad show <version>`
+
+Draws a version, from the microphone to the actions, with its last scores.
+
+## Real sessions of the phone
+
+### `cad phone`
+
+Shows the sessions already copied to the computer: the delays, the results against the targets, the missed commands, and which sessions are for training or set aside for the test set (D90, D92). It also works when the phone is not plugged in. `--device <name>` looks at another device, for example `emulator-5580`.
+
+New sessions are copied by `scripts/app.sh <device> collect`, not by `cad`.
+
+### `cad label [session]`
+
+Plays the sessions that are not written down yet, part by part. You type the commands you said, separated by `;`, and confirm the expected action (D93).
+
+- **Keys:** Enter for no command, `r` to play again, `q` to stop. The next `cad label` continues from there
+- **With a session number:** only that one, even if it is already written down
+- **Test set:** the texts stay between you and this command. Agents never read them
+
+## Sounds and training data
+
+### `cad hear [subject]`
+
+Plays the clips where only your ear can decide, one at a time, each with a question (D130). Without a subject, it asks everything that waits.
+
+- **Keys:** `y` or `n`, Enter to play again, `q` to stop. Anything else is kept as a remark
+- **Files:** questions and answers are in `~/cadence-models/to-hear/`
+
+### `cad data [folders]`
+
+Describes the training data copied from the servers: what was kept, whether it is varied enough, and alerts when a limit of [step3.md](../plan/step3.md) is not met (D107, D112). French and English are always apart. With folder names, only those works.
+
+- **Fast when nothing is new:** the result is kept, and calculated again only when the data, the validation words, the app names, the rules or the calculation changed. The last line says which
+- **Files:** the data is in `~/cadence-models/training/data/`, with the results in `dataset_stats.json` (French) and `dataset_stats-en.json` (English)
