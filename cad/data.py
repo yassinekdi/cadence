@@ -54,18 +54,19 @@ def read(folders):
 
 def voices(prints):
     """Roughly how many people: each clip joins the closest voice already found, or starts a new one."""
-    centres, sizes = np.zeros((0, 1), np.float32), []
+    centres, lengths, n = np.zeros((0, 1), np.float32), np.zeros(0, np.float32), 0
     for p in prints:
-        if len(sizes):
-            near = centres @ p / np.linalg.norm(centres, axis=1)
-            best = int(near.argmax())
-            if near[best] >= SAME_VOICE:
-                centres[best] += p
-                sizes[best] += 1
-                continue
-        centres = np.concatenate([centres.reshape(-1, len(p)), p[None]])
-        sizes.append(1)
-    return len(sizes)
+        best = int((near := centres[:n] @ p / lengths[:n]).argmax()) if n else None
+        if n and near[best] >= SAME_VOICE:
+            centres[best] += p
+        else:
+            if n == len(centres):       # room for twice as many: copying at each new voice takes minutes on 100 h
+                centres = np.concatenate([centres.reshape(-1, len(p)), np.zeros((max(n, 64), len(p)), np.float32)])
+                lengths = np.concatenate([lengths, np.zeros(max(n, 64), np.float32)])
+            best, n = n, n + 1
+            centres[best] = p
+        lengths[best] = np.linalg.norm(centres[best])
+    return n
 
 
 def group(name, clip):
