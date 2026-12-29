@@ -1,5 +1,6 @@
 """Do the clips of Common Voice say what their text says? Two models listen to a random sample.
   python check_common_voice.py FOLDER --clips 1000      on the data server, in the container; the same command goes on after a stop
+  python check_common_voice.py FOLDER --list generated.jsonl --sounds generated      the generated voices
 Cohere listens to each clip. When it does not hear the text, GigaAM listens too. Writes FOLDER/check/result.jsonl; list.jsonl does not change.
   confirmed   one model hears the text, or each of its words is heard by one of them
   against     both models hear the same other words: probably a wrong text, or another spelling
@@ -44,15 +45,17 @@ def main():
     p.add_argument("--root", type=Path, default=Path("/cadence"))
     p.add_argument("--clips", type=int, default=1000)
     p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--list", default="list.jsonl")
+    p.add_argument("--sounds", default="clips")
     a = p.parse_args()
     import soundfile
     work = a.folder / "check"
     (work / "wav").mkdir(parents=True, exist_ok=True)
-    chosen = random.Random(1).sample(lines(a.folder / "list.jsonl"), a.clips)
+    chosen = random.Random(1).sample(lines(a.folder / a.list), a.clips)
     for c in chosen:
         wav = work / "wav" / f"{c['id']}.wav"
         if not wav.exists():
-            sound, rate = soundfile.read(a.folder / "clips" / c["file"], always_2d=True)
+            sound, rate = soundfile.read(a.folder / a.sounds / c["file"], always_2d=True)
             part = wav.with_suffix(".part")
             soundfile.write(part, resample(sound.mean(1), rate).clip(-1, 1), RATE, "PCM_16", format="WAV")
             part.replace(wav)

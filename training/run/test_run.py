@@ -71,6 +71,10 @@ class Voices(unittest.TestCase):
         self.assertEqual(voices.spelled("Ouvre Uber Eats, pas Uber.", how), "Ouvre ubère its, pas ubère.")
         self.assertEqual(voices.spelled("Surplus", how), "Surplus")
 
+    def test_what_can_be_said_before_the_user_answers(self):
+        todo = [("1", "Ouvre Uber.", 0, "train"), ("2", "Surplus", 0, "train")]
+        self.assertEqual([t[0] for t in voices.same(todo, {"Uber": "ubère", "Plus": "plusse"})], ["2"])
+
     def test_new_voices_and_sentences_stay_apart(self):
         todo, names = voices.plan([f"phrase {i}" for i in range(3000)], 2, ["eBay", "Yuka"])
         parts = {p: [t for t in todo if t[3] == p] for p in ("train", "new")}

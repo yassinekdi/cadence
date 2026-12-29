@@ -3,6 +3,7 @@
   python voices.py design WORK                     60 voices, one reference clip each
   python voices.py sample WORK SENTENCES           24 clips for the user: 12 app names, as written and as spelled in spoken.txt
   python voices.py say WORK SENTENCES --per-sentence 2 --names heldout.txt [--spelled] [--minutes 90]
+  python voices.py say WORK SENTENCES --same           only the sentences that --spelled does not change: useful work while the user listens
 
 say writes WORK/generated/*.flac and generated.jsonl for mix.py, and WORK/names/ for cad: names kept out of training, by voices kept out too.
 It can be stopped and started again: what is done stays."""
@@ -35,6 +36,11 @@ def spelled(text, how):
     """What the voice reads. The text to learn keeps the real name. The longest names first: "Uber Eats" before "Uber"."""
     names = sorted(how, key=len, reverse=True)
     return re.sub("|".join(rf"(?<!\w){re.escape(n)}(?!\w)" for n in names), lambda m: how[m.group()], text) if names else text
+
+
+def same(todo, how):
+    """Those read the same way with or without --spelled."""
+    return [t for t in todo if spelled(t[1], how) == t[1]]
 
 
 def plan(texts, per_sentence, heldout):
@@ -99,7 +105,7 @@ def speak(model, todo, prompt, how, folder):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("what", choices=("design", "sample", "say")); p.add_argument("work", type=Path); p.add_argument("sentences", type=Path, nargs="?")
-    p.add_argument("--per-sentence", type=int, default=2); p.add_argument("--names", type=Path); p.add_argument("--spelled", action="store_true")
+    p.add_argument("--per-sentence", type=int, default=2); p.add_argument("--names", type=Path); p.add_argument("--spelled", action="store_true"); p.add_argument("--same", action="store_true")
     p.add_argument("--minutes", type=float, default=90, help="stops after this time: money")
     a = p.parse_args()
     import soundfile as sf
@@ -124,12 +130,16 @@ def main():
             print(kind, f"{len(done)} of 12")
         asked = [{"id": f"{i:02}-{k}", "sound": f"{i:02}-{k}.flac", "question": f'Does it say "{n}" as a French person would, in a natural voice?'} for i, n in enumerate(names) for k in ("written", "spelled")]
         return (a.work / "sample/questions.json").write_text(json.dumps(asked, ensure_ascii=False))
-    todo, names = plan([s["text"] for s in sentences], a.per_sentence, [l for l in a.names.read_text().splitlines() if l])
+    todo, names = plan([s["text"] for s in sentences], a.per_sentence, [l for l in a.names.read_text().splitlines() if l] if a.names else [])
+    if a.same:
+        todo = same(todo, how)
+    elif not a.names:
+        p.error("--names is needed, except with --same")
     done_file, end = a.work / "generated.jsonl", time.time() + 60 * a.minutes
     tried_file = a.work / "tried.txt"
     tried = set(tried_file.read_text().split()) if tried_file.exists() else set()
     prompt, read = prompts(a.work, model, range(VOICES)), how if a.spelled else {}
-    if not (a.work / "names.jsonl").exists():
+    if not a.same and not (a.work / "names.jsonl").exists():
         found = {k: v for i in range(0, len(names), BATCH) for k, v in speak(model, names[i:i + BATCH], prompt, read, a.work / "names").items()}
         (a.work / "names.jsonl").write_text("".join(json.dumps({"id": t[0], "text": t[1], "name": t[4]}, ensure_ascii=False) + "\n" for t in names if t[0] in found))
     left, begun, made = [t for t in todo if t[0] not in tried], time.time(), 0
