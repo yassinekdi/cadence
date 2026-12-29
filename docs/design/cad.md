@@ -16,6 +16,7 @@ Install it once, from the repository: `uv tool install --editable .` Changes to 
 | Write down what I really said in the sessions | `cad label` |
 | Answer the doubts about a sound | `cad hear` |
 | Know if the training data is good | `cad data` |
+| Follow a training | `cad train` |
 
 ## Measure
 
@@ -34,13 +35,14 @@ Plays the same recordings to one or several versions, side by side. The others a
 | `noisy`, `quiet` | The user's 30 sentences, in noise and in a quiet room |
 | `sessions` | What the phone saved, training sessions only |
 | `names` | Real voices saying app names |
+| `names-voices` | Generated voices saying the 20 app names kept out of training, by voices kept out too |
 | `massive-dev`, `fleurs-dev` | Open French sets, to choose between versions |
 | `youtube-dev` | Fast or noisy French from YouTube, with normal clips of the same videos to compare (D134) |
 | `massive-final`, `fleurs-final` | For the last score only (D125) |
 
 - **Saves:** the scores in `results/lab.jsonl` (in git), the texts in `~/cadence-models/lab/` (never in git)
 - **Colours:** green or red only when every run agrees
-- **Seen in training, never seen:** the right words, split by whether the word is in the training texts copied to the computer (D132). Never seen shows if a version can write new words. The list grows with the data, so compare versions inside the same run. Not shown for `names`, `sessions` and the `final` sets
+- **Seen in training, never seen:** the right words, split by whether the word is in the training texts copied to the computer (D132). Never seen shows if a version can write new words. The list grows with the data, so compare versions inside the same run. Not shown for the sets of names, `sessions` and the `final` sets
 - **Background, length, speed:** the right words in each group, with the same groups and the same measures as `cad data` (D132). A line in grey, here or for the words never seen, has under 300 words: too few to conclude. The first run on a set measures its clips, about a minute, then keeps the result in `~/cadence-models/lab/measures/`. Not shown for `names`, `sessions` and the `final` sets
 
 ### `cad history [version]`
@@ -86,3 +88,14 @@ Every share comes with its total: `11%  4.1 h  7.9k` is 11% of the hours, 4.1 ho
 
 - **Fast when nothing is new:** the result is kept, and calculated again only when the data, the validation words, the app names, the rules or the calculation changed. The last line says which
 - **Files:** the data is in `~/cadence-models/training/data/`, with the results in `dataset_stats.json` (French) and `dataset_stats-en.json` (English)
+
+### `cad train [training]`
+
+Follows a training, from the files that it leaves in `~/cadence-models/training/runs/` (D138). Without a name, it shows the training with the latest news. It also works after the training, and only reads: it never changes a run.
+
+1. **How far is it?** Steps done, time left, and money spent. The line on the money bar is where everything stops
+2. **Does it learn?** The error at each check, on clips used in training and on clips never used. Overfitting is when the first falls and the second rises. Ordinary and generated clips are apart, to see where it happens
+3. **Right words:** each measured checkpoint against today's model, with the last 4 checks. Yellow is a loss that the settings allow, red is more
+4. **Timeline:** what happened, what was changed, and why. The last 12 events, or all of them with `--all`
+
+Then the problems found. The limits are in `training/runs/<training>.toml`, and [training.md](training.md) says what is done about each one.

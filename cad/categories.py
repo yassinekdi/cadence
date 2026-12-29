@@ -4,7 +4,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from . import data, lab, store
 
-NOT_SPLIT = {"names", "sessions"}      # names: only the app name is written down. sessions: many commands in each recording
+NOT_SPLIT = {"names", "names-voices", "sessions"}      # names: only the app name is written down. sessions: many commands in each recording
 
 
 def split(set_name):

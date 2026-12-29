@@ -1,7 +1,7 @@
 """uv run python -m unittest cad.test_lab"""
 import json, tempfile, unittest
 from pathlib import Path
-from . import data, hear
+from . import data, hear, speech, store, train
 from .categories import split
 from .label import parts, within
 from .phone import compare, delays, missed, read, state
@@ -193,6 +193,78 @@ class Phone(unittest.TestCase):
                                           "Too few of the validation words are in the data: 94.96%, 95% at least",
                                           "Noisy clips are rejected twice as often as quiet ones"])
         self.assertEqual((data.percent(0.95, 0.95), data.percent(0.949, 0.95), data.percent(0.3, 0.95)), ("95%", "94.9%", "30%"))
+
+
+class Training(unittest.TestCase):
+    """What cad train says, and what the agent reacts to at night."""
+    s = {"name": "t", "about": "", "budget": {"dollars": 15, "stop_at": 2}, "train": {"steps": 3000}, "runs": {"t-plain": {}},
+         "watch": {"score_every": 500, "keep": "fleurs-dev", "lost": 0.01, "rise": 0.02}}
+
+    def state(self, new=(), seen=(), scores=(), money=(), ended=None, loss=(), at=1000.0):
+        steps = [1, 250, 500, 750, 1000, 1250][:len(new)]
+        run = {"steps": 3000, "loss": [(i, v) for i, v in enumerate(loss)], "checks": [(k, {"generated new": n, "generated seen": o}) for k, n, o in zip(steps, new, seen)],
+               "times": [(k, at + k) for k in steps], "ended": ended, "scores": [{"step": 500 * (i + 1), "set": "fleurs-dev", "right": v} for i, v in enumerate(scores)]}
+        return {"runs": {"t-plain": run}, "events": [], "today": [{"step": 0, "set": "fleurs-dev", "right": 0.928}], "money": [{"time": i, "balance": b, "per_hour": 1.0} for i, b in enumerate(money)]}
+
+    def codes(self, now=2000.0, **k):
+        return [code for _, code, _ in train.problems(self.s, self.state(**k), now)]
+
+    def test_a_good_run_has_no_problem(self):
+        self.assertEqual(self.codes(new=[.5, .4, .3, .25], seen=[.5, .35, .25, .2], scores=[.93, .925], money=[15, 14]), [])
+
+    def test_overfitting_needs_two_checks(self):
+        self.assertEqual(self.codes(new=[.5, .3, .3, .32], seen=[.5, .3, .2, .1]), [])
+        self.assertEqual(self.codes(new=[.5, .3, .32, .34], seen=[.5, .3, .2, .1]), ["overfitting generated"])
+        self.assertEqual(self.codes(new=[.5, .3, .32, .34], seen=[.5, .3, .31, .33]), [])       # both rise: something else
+
+    def test_not_learning(self):
+        self.assertEqual(self.codes(new=[.5, .6, .55], seen=[.5, .6, .55]), ["not learning"])
+        self.assertEqual(self.codes(new=[.5, .6], seen=[.5, .6]), [])                          # too early
+
+    def test_ordinary_speech_needs_two_checks(self):
+        self.assertEqual(self.codes(scores=[.93, .91]), [])
+        self.assertEqual(self.codes(scores=[.915, .91]), ["ordinary speech"])
+
+    def test_money_and_crashes(self):
+        self.assertEqual(self.codes(money=[15, 1.9]), ["money"])
+        self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], money=[15, 2.1], ended=None), ["forecast"])
+        self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], ended=1), ["crash"])
+        self.assertEqual(self.codes(loss=[.5, float("nan")]), ["crash"])
+        self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], now=9000.0), ["quiet"])
+        self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], now=9000.0, ended=0), [])
+        self.assertEqual(train.spent([{"balance": b} for b in (10, 9, 14, 12)]), 3)
+
+    def test_read_after_a_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            before, train.RUNS = train.RUNS, Path(folder)
+            try:
+                for p in ({"step": 100, "time": 1, "loss": 3}, {"step": 200, "time": 2, "loss": 2}, {"ended": 1}, {"step": 150, "time": 5, "loss": 1}):
+                    train.add(Path(folder) / "t/t-plain/progress.jsonl", p)
+                with (Path(folder) / "t/t-plain/progress.jsonl").open("a") as f:
+                    f.write('{"step": 1')
+                store.save(Path(folder) / "t/t-plain-int4/started.json", {"begin": 1000, "steps": 1500})
+                train.add(Path(folder) / "t/t-plain-int4/progress.jsonl", {"step": 1750, "time": 9, "loss": 1})
+                train.note("t", "t-plain", "action", "Restarted", "crash")
+                state = train.read(self.s)
+                self.assertEqual(state["runs"]["t-plain"]["loss"], [(100, 3), (150, 1)])
+                self.assertIsNone(state["runs"]["t-plain"]["ended"])
+                self.assertEqual((train.step(state["runs"]["t-plain-int4"]), state["runs"]["t-plain-int4"]["steps"]), (750, 1500))
+                self.assertEqual(state["events"][0]["what"], "Restarted")
+            finally:
+                train.RUNS = before
+
+    def test_every_settings_file_is_complete(self):
+        for path in train.SETTINGS.glob("*.toml"):
+            s = train.settings(path.stem)
+            self.assertLess(s["train"]["cooldown"], s["train"]["steps"])
+            self.assertEqual(s["watch"]["score_every"] % s["train"]["every"], 0)
+            self.assertTrue(set(self.s["watch"]) <= set(s["watch"]) and s["budget"]["stop_at"] < s["budget"]["dollars"])
+
+    def test_a_version_can_name_its_model(self):
+        self.assertEqual([p.name for p in speech.files({"model": "tinyasr", "languages": ["fr"]})], ["silero_vad.onnx", "fr-de.tzf"])
+        self.assertEqual([p.name for p in speech.files({"model": "tinyasr", "languages": ["fr"], "file": "trial/x.tzf"})], ["silero_vad.onnx", "x.tzf"])
+        with self.assertRaises(Problem):
+            speech.files({"model": "tinyasr", "languages": ["fr", "en"], "file": "x.tzf"})
 
 
 if __name__ == "__main__":

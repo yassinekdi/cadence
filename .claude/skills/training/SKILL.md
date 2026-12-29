@@ -1,0 +1,41 @@
+---
+name: training
+description: Runs a fine-tuning of the speech model on rented GPUs, from the data to the measured model, and reacts to problems while the user is away. Use when the user says to start, continue or check a training, such as the French trial.
+---
+
+# Run a training
+
+Read first: `docs/design/training.md` (how it works, and the table of what to do about each problem), `training/runs/<training>.toml`, and `docs/plan/step3.md` section 4.
+
+`T` is the training (`fr-trial`), `R` a run (`fr-trial-plain`). Scripts are in `training/run/`; each has its help at the top.
+
+## Before anything that costs money
+
+1. The user has said yes, in this session, to: the machines, the downloads on them, the connection to the data server. Preparing is not a yes
+2. `~/.config/cadence/runpod.key` exists. Never print it. `python training/run/pod.py balance` shows the money loaded
+3. Tests: `uv run python -m unittest cad.test_lab training.run.test_run`
+4. Today's model is measured: `cad train` shows its scores. If not: `uv run python training/run/measure.py T today`
+
+## Habits
+
+- **Timeline:** note every start, problem, action and decision, with its reason:
+  `uv run python -c "from cad import train; train.note('T', 'R', 'action', 'What', 'Why')"` (kinds: start, check, problem, action, decision, done; `None` instead of `'R'` for the whole training)
+- **Context:** send long logs and separate questions (why did it crash, is this script right) to a subagent, and keep only its conclusion. You alone decide, spend and delete
+- **Waiting:** run `watch.py` in the background and do nothing until it ends. Its last lines say what to handle. Handle it, then start it again, with `--known` for what is already handled
+- **Second opinion:** the `use-grok` skill, if you are not sure. Never send it keys, private data or test sentences. Check its answer
+- Never open the `final` sets, `labels-test.json` or the sessions set aside
+
+## Steps
+
+1. **Storage and machine.** `pod.py volume cadence-R DATACENTER --gb 20`, then `pod.py create cadence-R DATACENTER cadence-R --hours 12` (names start with `cadence-`). Note the start
+2. **Tools.** Send the code (line at the top of `on_pod.sh`), run `on_pod.sh tools`, `voices` and `noise`. Long commands on the machine run in `tmux` or `nohup`, never tied to SSH
+3. **Voices.** `voices.py design`, then `sample`. Copy the 24 clips to `~/cadence-models/listen-voices/`, write `~/cadence-models/to-hear/voices.json` from `questions.json` with full paths to WAV files, and ask the user to run `cad hear`. Their answers decide `--spelled` or not. Then `voices.py say`. Copy `names/` and `names.jsonl` back: `measure.py names FOLDER`
+4. **Clean.** On the data server: `mix.py clean`, with `heldout.txt` and `heldout-videos.txt` copied there. The server sends `ordinary.jsonl` and the sounds of `files.txt` to `/data/ordinary/` on the GPU, through the user's computer: the GPU gets no key
+5. **Mix.** On the GPU, `/data` needs `ordinary.jsonl`, `ordinary/`, `generated.jsonl`, `generated/`. Then `mix.py write /data /data/mix --generated 0.30 --noise /data/musan`. Both runs use this same mix. Check that the hours are right
+6. **First try.** `start.py T R-try --steps 100`. Check in `log.txt`: the weights that were not loaded (only training parts may be missing), the memory, the time per step. Forecast the price of everything. Over the budget: stop here and tell the user
+7. **Export check.** Export the 100-step checkpoint with `pick.py` and measure it on `massive-dev`: it must be close to today's model. This proves the way back before the long run
+8. **`plain`.** `start.py T fr-trial-plain`, then `watch.py`. At each score: `pick.py` on one checkpoint of `exp/weights/`, copy it, `measure.py T R STEP FILE --check`
+9. **`noise`.** Once `plain` passes step 500: a second machine, with the same `/data`. If its data would cost more time than it saves, run it after `plain` on the same machine, and say so
+10. **Choose.** For each run: the last alone, the last 3, the last 5, each measured without `--check`. Then INT4 on the best: `start.py T R-int4 --int4 --from AVERAGE.pt`, export its last checkpoints, measure again
+11. **Report.** The pass table of `step3.md` section 4, in %, with what is not verified. A file in `versions/` for each model kept, `results/lab.jsonl` committed with it
+12. **Clean up.** Copy the best checkpoints to `~/cadence-models/training/runs/T/`, compare the fingerprints on both sides, then delete the machines and the storage. `pod.py list` must show nothing. Fill "What we learned" in `docs/design/training.md`

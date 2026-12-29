@@ -6,7 +6,7 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 
 - `docs/decision.md`: decisions made and open questions
 - `docs/plan/`: main plan (`plan.md`) and the detailed plan of each step
-- `docs/design/`: how the product works (`experience.md`, `actions.md`, `data-format.md`), and every `cad` command (`cad.md`)
+- `docs/design/`: how the product works (`experience.md`, `actions.md`, `data-format.md`), every `cad` command (`cad.md`), and how a training runs (`training.md`)
 
 ## Decisions
 
@@ -36,6 +36,7 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 - New action in the app: add it to `actions` in the version files
 - New recordings: add them to `SETS` in `cad/store.py`, with their expected actions
 - A stage added to or removed from the chain: update the diagram of `cad show`
+- New training: a file in `training/runs/`, and the steps of the `training` skill (`.claude/skills/training/SKILL.md`). Note every event and change in its timeline, so that `cad train` shows it
 - A command or option of `cad` added, changed or removed: update `docs/design/cad.md`, and the list that `cad` alone shows (`home` in `cad/cli.py`)
 - Before saying that a change is better, compare it with `cad run`, and commit the new lines of `results/lab.jsonl` with it
 

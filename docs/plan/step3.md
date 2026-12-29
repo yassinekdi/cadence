@@ -82,8 +82,8 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 |---|---|---|---|
 | [YODAS-Granary](https://huggingface.co/datasets/espnet/yodas-granary) French (CC BY 3.0, D110): YouTube audio, already cleaned, texts by Whisper. About 4,300 h and 490 GB in the 815 files we use (`ast`), so 0.11 GB per hour (measured on 2 files, the total is an estimate) | Ordinary French, real voices, real noise | 100 h | 500 h |
 | [YODAS v3](https://huggingface.co/datasets/espnet/yodas3.1): 233 French files of about 8.5 GB, texts about 95% automatic | Real voices saying app names | A few files | To decide after the trial |
-| Common Voice French (CC0) | Short sentences, many speakers | 30 h | 100 h |
-| Generated voices | Commands and app names | 15 h | 60 h |
+| [Common Voice 28.0 French](https://mozilladatacollective.com/datasets/cmxnx2e4900g107o0qec27lcb) (CC0, 28.6 GB, 1,113 h validated) | Short sentences, many speakers | None (D142) | 100 h |
+| Generated voices | Commands and app names | About 30 h: 2 voices per sentence (D141) | 60 h |
 
 - **Real voices with app names:** done for the test set, see section 2. For training, the same script can find more, in other videos
 - **Correct texts (D109):** the texts of both sources were written by machines, and TinyASR would learn their mistakes. Cohere Transcribe 2.0 listens to each clip: same words as the transcript, we keep it. If not, GigaAM listens too and decides, word by word if needed (D118). Otherwise we drop the clip. When Whisper and GigaAM agree against Cohere, its small spoken words are kept, and the clip is dropped if only "ne" differs (D119). The kept text needs punctuation for the rules (D77, D82). Neither model is trained or goes in the app
@@ -97,7 +97,7 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 - **Ways of speaking:** hesitations ("euh, ouvre euh Telegram"), commands after other talk ("Il pleut. Ouvre Drive."), two actions in one sentence
 - **Must open nothing,** about 25% of the generated sentences: "ouvre la porte", and app names inside ordinary talk ("il m'a écrit sur WhatsApp"). No trap that sounds like a command ("on voit un message"): it would teach the mistake we want to fix
 - **Closer to a real phone:** echo of a room, and small changes of speed, on part of the generated voices. No phone-call filter: the app records the full microphone sound
-- **Voices:** Piper on the data server, then Qwen3-TTS (Apache 2.0) on the GPU, with invented voices. No real person is cloned. Piper says "WhatsApp" badly, so the user listens to about 60 names before we generate the rest
+- **Voices:** Piper on the data server, then Qwen3-TTS (Apache 2.0) on the GPU, with invented voices. No real person is cloned. Piper says "WhatsApp" badly, so the user listens to 24 clips before we generate the rest (D133)
 - No copying of sentences from the test sets. A script removes them without showing the frozen set
 - No other YouTube or MP3 audio: rights unclear
 - **Statistics (D107):** the preparation script writes `dataset_stats.json`, and `cad data` shows it: per source, the hours, length of clips, number of voices, noise level, share of commands, count per action and per app name, and share of clips rejected. The result is kept with a fingerprint of what it comes from (lists, voices, validation words, app names, rules, calculation): `cad data` shows it at once when nothing changed, and calculates again only the language that has something new. The screen shows bars: the limits of D112, what is in the data, and what was lost. `--details` adds the rest
@@ -131,14 +131,16 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 - **Short clips:** by number, they are 37% of the English clips and 35% of the French sample, but about 10% of the hours. Common Voice and the generated commands should bring more: check with `cad data` that the full French mix reaches 20% of the hours before renting a GPU
 - **Actions and app names** are counted on the user's computer by `cad data`, not on the server: no Java needed there
 
-## 4. Trial (at most $10)
+## 4. Trial (at most $15, D139)
+
+How a run works, what is watched and what is done about each problem: [training.md](../design/training.md). Settings: `training/runs/fr-trial.toml`. Follow it with `cad train`.
 
 Start from the French checkpoint (`fr-de`, Zipformer recipe `zipformer_tdt.json`, `--partial-init`, same vocabulary, languages in the order `fr,de`). Its weights come from the INT4 file, so some training-only parts start from zero.
 
-- **`fr-trial-plain`** (D136): 70% ordinary French, 30% generated sentences (D105), about 3,000 steps
+- **`fr-trial-plain`** (D136): 70% ordinary French, 30% generated sentences (D105), in hours, 3,000 steps. The trainer draws clips and not hours, so `mix.py` corrects the share
 - **`fr-trial-noise`** (D136): the same clips, with other voices and noise behind the speaker, writing only the main speaker (noise from MUSAN, CC BY 4.0)
 - Then, inside each run, compare its last checkpoint, the average of the last 3 and of the last 5, and keep the best (the two runs are never mixed), do a short training in INT4, export, and `cad run`
-- First 100 steps: check speed, memory and the list of loaded weights. Stop if the forecast is over $10
+- First 100 steps: check speed, memory and the list of loaded weights. Stop if the forecast is over the budget
 - **Every 500 steps:** error on training data and on data never trained on, right words on FLEURS and on the first half of Speech-MASSIVE, app names kept out of training. Stop if the training error falls while the other rises (overfitting), or if FLEURS drops
 - **Scores by category (D132):** right words by speaking speed, noise and length, with the groups of D112, and by words seen or never seen in training. The mix of the full run is adjusted from them, on the `dev` sets only. `cad run` shows them all, except on the `final` sets
 - After export, `cad` also shows recall (commands right), precision (100% minus wrong actions) and F1, for all commands and for app names alone
@@ -184,7 +186,7 @@ The sessions have only 53 commands: 4 points is 2 commands, about the gap betwee
 
 | | GPU time (estimate) | Price |
 |---|---|---|
-| Trial: setup, voices, both runs, INT4 | 6 to 10 h | $5 to $9 |
+| Trial: setup, voices, both runs, INT4 | 6 to 10 h | $5 to $9, $15 at most |
 | Full run: voices, training, INT4 | 15 to 25 h | $13 to $22 |
 | Disk | | $5 to $10 |
 | One retry, if needed | | What is left of the $50 |
@@ -207,8 +209,8 @@ Basis: a [published run](https://arxiv.org/pdf/2310.11230) of a similar size pro
 
 ## 9. What the user does
 
-1. Before the trial: read a short list of sentence models, listen to about 60 generated app names, and decide on doubtful test clips
-2. Create the RunPod account and add $10. The agent never handles payment
+1. Before the trial: read a short list of sentence models, listen to under 30 generated clips with `cad hear` (D133)
+2. Create the RunPod account and add $15. The agent never handles payment
 3. Say yes to the trial, then separately to the full run
 4. Before the full run: record about 30 sentences, and label the 4 sessions set aside
 5. Plug in the Pixel after the trial, and try the new model after the full run
@@ -222,7 +224,7 @@ Basis: a [published run](https://arxiv.org/pdf/2310.11230) of a similar size pro
 ## Not verified yet
 
 - Hours of French in YODAS (estimated from file sizes), and how many clips pass the GigaAM check
-- How to download Common Voice today (possibly a free Mozilla account)
+- How the full French Common Voice is downloaded: the account and the terms are needed, the download is not tried
 - Quality and speed of Qwen3-TTS in French on short commands
 - Training speed on an RTX 4090
 - Source and licence of the room echoes

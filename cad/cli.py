@@ -12,7 +12,7 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 from rich.text import Text
-from . import categories, data as training, hear as ears, label as labels, lab, phone as pixel, store
+from . import categories, data as training, hear as ears, label as labels, lab, phone as pixel, store, train as follow
 
 LANGUAGES = {"fr": "French", "en": "English"}
 MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
@@ -165,6 +165,7 @@ def home(context: typer.Context):
                           ("cad history", "Results over time"),
                           ("cad phone", "Real sessions: delays, missed commands, samples"), ("cad label", "Write down what was really said in the sessions"),
                           ("cad hear", "Listen to the doubtful clips, and answer yes or no"), ("cad data", "Training data: is it varied enough"),
+                          ("cad train", "Follow a training: progress, scores, money, timeline"),
                           ("cad show v0", "Diagram of a version"), ("cad <command> --help", "The options")):
         t.add_row(command, what)
     screen.print(t)
@@ -465,6 +466,88 @@ def more_details(s):
     if any(s["removed"].values()):
         t.add_row("Left out when merging", "  ".join(f"{k}: {n} clips" for k, n in s["removed"].items() if n))
     return Group(Text("Details", style="bold"), t, "")
+
+
+HIGH = 6           # lines of a curve
+
+
+def curve(lines, width=60):
+    """Several series on the same scale, one mark each. The lowest and the highest value are written on the left."""
+    values = [v for _, points in lines for _, v in points if v == v]
+    low, high, last = min(values), max(values), max(at for _, points in lines for at, _ in points) or 1
+    cells = [[(" ", "")] * width for _ in range(HIGH)]
+    for (mark, style), points in lines:
+        for at, v in points:
+            if v == v:
+                cells[HIGH - 1 - round((v - low) / ((high - low) or 1) * (HIGH - 1))][round(at / last * (width - 1))] = (mark, style)
+    rows = [Text.assemble((f"{high if i == 0 else low:>7.3f} " if i in (0, HIGH - 1) else " " * 8, SOFT), ("│", SOFT), *row) for i, row in enumerate(cells)]
+    end = f"step {last}"
+    return Group(*rows, Text(" " * 8 + "└" + "─" * width, style=SOFT), Text(f"{'0':>10}{end:>{width - 1}}", style=SOFT))
+
+
+def hours(seconds):
+    return "-" if seconds is None else f"{seconds / 60:.0f} min" if seconds < 5400 else f"{seconds / 3600:.1f} h"
+
+
+@app.command()
+def train(training_: Annotated[str | None, typer.Argument(metavar="[TRAINING]", help="A file of training/runs/, without .toml. Without it: the one with the latest news")] = None,
+          every_event: Annotated[bool, typer.Option("--all", "-a", help="The whole timeline, not only the last 12 events")] = False):
+    """Follow a training: how far it is, whether it learns, what it costs, and everything that was done."""
+    try:
+        s = follow.settings(training_)
+        screen.print(followed(s, follow.read(s), every_event))
+    except store.Problem as problem:
+        fail(problem)
+
+
+def followed(s, state, every_event=False):
+    found, money = follow.problems(s, state), state["money"]
+    head = lambda text, more: Text.assemble("\n", (text, "bold"), (f"  {more}", SOFT))
+    title = Text.assemble((f"Training {s['name']}", MAIN), f"   {s['about']}  ", (f"{len(found)} problem{'s' * (len(found) != 1)}", BAD if found else GOOD))
+    far = grid(17)
+    for name, run in state["runs"].items():
+        at, steps = follow.step(run), run["steps"]
+        status = "not started" if not run["times"] else "finished" if run["ended"] == 0 else "stopped" if run["ended"] else f"{hours(follow.left(run))} left"
+        far.add_row(name, bar(min(1, at / steps), "cyan"), f"{at / steps:>6.0%}", f"step {at} of {steps}", Text(status, style=SOFT))
+    if money:
+        limit, gone = s["budget"]["dollars"], follow.spent(money)
+        far.add_row("Money", bar(min(1, gone / limit), GOOD if gone <= limit - s["budget"]["stop_at"] else BAD, 1 - s["budget"]["stop_at"] / limit), f"{gone / limit:>6.0%}",
+                    f"${gone:.2f} of ${limit}", Text(f"${money[-1]['balance']:.2f} left, ${money[-1]['per_hour']:.2f} per hour", style=SOFT))
+    parts = [title, head("1. How far is it?", "│ is where everything stops"), far, head("2. Does it learn?", "the error at each check: lower is better")]
+    for name, run in state["runs"].items():
+        for source in ("ordinary", "generated"):
+            shown = [(mark, points) for mark, points in ((("●", "cyan"), follow.series(run, f"{source} seen")), (("○", "yellow"), follow.series(run, f"{source} new"))) if points]
+            if shown:
+                parts += [Text.assemble(f"\n{name}, {source} clips   ", ("●", "cyan"), " used in training  ", ("○", "yellow"), " never used"), curve(shown)]
+    if len(parts) == 4:
+        parts.append(Text("No check yet", style=SOFT))
+    words = grid(17)
+    for name in dict.fromkeys(x["set"] for x in state["today"]):
+        before = follow.today(state, name)
+        words.add_row(Text(name, style="bold"), bar(before, SOFT), f"{before:>6.1%}", Text("today's model", style=SOFT))
+        for run_name, run in state["runs"].items():
+            if scores := follow.by_set(run["scores"], name):
+                now = scores[max(scores)]
+                style = GOOD if now >= before else BAD if now < before - s["watch"]["lost"] else "yellow"     # a small loss is allowed
+                words.add_row(f"  {run_name.removeprefix(s['name'] + '-')}", bar(now, style, before), Text(f"{now:>6.1%}", style=style),
+                              Text(" → ".join(f"{scores[k]:.1%}" for k in sorted(scores)[-4:]) + f"  step {max(scores)}", style=SOFT))
+    parts += [head("3. Right words", "│ is today's model. Then the last checks"), words if state["today"] else Text("Not measured yet", style=SOFT)]
+    events = state["events"] if every_event else state["events"][-12:]
+    line = Table.grid(padding=(0, 1))
+    for width in (12, 1, 6):
+        line.add_column(width=width, no_wrap=True)
+    line.add_column(max_width=DATA_WIDTH - 22)
+    for i, e in enumerate(events):
+        who = "" if e["run"] == "all" else e["run"].removeprefix(s["name"] + "-")
+        line.add_row(Text(follow.when(e["time"]), style=SOFT), Text("●", style=follow.KINDS[e["kind"]]), who,
+                     Text.assemble((e["what"], follow.KINDS[e["kind"]] if e["kind"] in ("problem", "action", "decision", "done") else ""), (f"\n{e['why']}" if e["why"] else "", SOFT)))
+    legend = Text.assemble(*(x for k, colour in follow.KINDS.items() for x in (("● ", colour), (f"{k}  ", SOFT))))
+    hidden = len(state["events"]) - len(events)
+    parts += [head("4. Timeline", f"{hidden} earlier: --all" if hidden else "what happened, and why"), *([line, legend] if events else [Text("Nothing yet", style=SOFT)]), "",
+              Panel(Text("\n".join(f"{run or s['name']}: {text}" for run, _, text in found) or "Nothing"), title="Problems", border_style=BAD if found else GOOD, box=box.ROUNDED, expand=False)]
+    news = [t for run in state["runs"].values() for _, t in run["times"][-1:]] + [m["time"] for m in money[-1:]]
+    parts.append(Text(f"Last news: {follow.when(max(news))}" if news else "Not started", style=SOFT))
+    return Group(*parts, "")
 
 
 KINDS = {"1": ("open an app", "open_app"), "2": ("go back", "go_back"), "3": ("home screen", "go_home"), "4": ("scroll down", "scroll_down"),

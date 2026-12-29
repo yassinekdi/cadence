@@ -1,0 +1,41 @@
+# One file per training: what it learns from, its limits and its money. How it works: docs/design/training.md
+about = "French trial: does fine-tuning help, and does added noise help more?"
+lang = "fr"
+langs = "fr,de"              # the languages of the start checkpoint, in its order
+checkpoint = "fr-de"
+today = "v0"                 # the version to beat
+
+[budget]
+dollars = 15                 # loaded once, auto-pay off
+stop_at = 2                  # dollars left: copy the checkpoints, delete the machines
+hours = 12                   # a machine stops by itself after this, even if nobody watches
+
+[data]
+generated = 0.30             # share of the hours, not of the clips (D105)
+per_sentence = 2             # voices for each generated sentence
+speed = "0.9,1.1:0.5"        # half of the clips are 10% slower or faster
+
+[train]
+steps = 3000
+seconds = 600                # of sound in one step
+every = 250                  # steps between two saves, and two checks of the error
+cooldown = 1000              # the last steps, where learning slows down
+lr_scale = 0.30
+
+[int4]                       # the short training at the end, on the best checkpoint only
+steps = 1500
+lr_scale = 0.105
+
+[watch]
+score_every = 500            # steps between two measures with cad
+keep = "fleurs-dev"          # ordinary French: must not get worse
+lost = 0.01                  # at most, at two checks in a row
+rise = 0.02                  # the error on new clips is this much over its best, at two checks in a row: overfitting
+
+[runs.fr-trial-plain]
+noise = false
+
+[runs.fr-trial-noise]
+noise = true                 # on half of the clips: people talking, music, sounds
+after = "fr-trial-plain"
+after_step = 500

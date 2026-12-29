@@ -10,7 +10,8 @@ class TinyASR:
     FILES = {"fr": "fr-de.tzf", "en": "en-ru-uk.tzf"}
     FOLDER = HOME / "tinyasr-models/models"
 
-    def __init__(self, languages, low_cpu=False, beam=0):
+    def __init__(self, languages, low_cpu=False, beam=0, file=None):
+        """file: a model that we trained, in FOLDER, for a version with one language."""
         lib = self.lib = ctypes.CDLL(str(HOME / "tinyasr-src/target/release/libtinyasr.so"))
         lib.tinyasr_load_file.restype = lib.tinyasr_session_new.restype = ctypes.c_void_p
         lib.tinyasr_load_file.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t]
@@ -22,16 +23,18 @@ class TinyASR:
         lib.tinyasr_session_free.argtypes = [ctypes.c_void_p]
         self.languages, self.low_cpu, self.beam = languages, low_cpu, beam
         self.err, self.models, self.sessions = ctypes.create_string_buffer(500), [], []
-        for language in languages:
-            m = lib.tinyasr_load_file(str(self.FOLDER / self.FILES[language]).encode(), str(self.FOLDER / "silero_vad.onnx").encode(), self.err, 500)
+        for path in self.files(languages, file)[1:]:
+            m = lib.tinyasr_load_file(str(path).encode(), str(self.FOLDER / "silero_vad.onnx").encode(), self.err, 500)
             if not m:
                 raise Problem(f"TinyASR did not load: {self.err.value.decode()}")
             lib.tinyasr_set_threads(m, 1)
             self.models.append(m)
 
     @classmethod
-    def files(cls, languages):
-        return [cls.FOLDER / f for f in ("silero_vad.onnx", *(cls.FILES[l] for l in languages))]
+    def files(cls, languages, file=None):
+        if file and len(languages) != 1:
+            raise Problem("file = ... is one model: it needs one language")
+        return [cls.FOLDER / f for f in ("silero_vad.onnx", *([file] if file else (cls.FILES[l] for l in languages)))]
 
     def start(self):
         for s in self.sessions:
@@ -154,6 +157,11 @@ def kind(speech):
     if speech["model"] not in MODELS:
         raise Problem(f"Speech model not supported yet: {speech['model']}. There is: {', '.join(MODELS)}")
     return MODELS[speech["model"]]
+
+
+def files(speech):
+    """The files that decide what this version hears."""
+    return kind(speech).files(speech["languages"], *([speech["file"]] if speech.get("file") else []))
 
 
 def load(speech):

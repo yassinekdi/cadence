@@ -11,6 +11,7 @@ FOLDER = store.HOME / "training/data"               # one folder per work, copie
 # Texts of FLEURS, dev part, and the file where the statistics are saved
 LANGUAGES = {"fr": (store.HOME / "training/validation.txt", "dataset_stats.json"), "en": (store.HOME / "training/validation-en.txt", "dataset_stats-en.json")}
 HELD_OUT = store.HOME / "training/heldout-videos.txt"     # the videos of the test set youtube-dev, never in training (D134)
+SENTENCES = store.HOME / "training/sentences/sentences.jsonl"
 APPS = store.REPO / "training/data/apps.txt"
 PER_VIDEO = 120                                      # seconds, over all servers together
 SAME_VOICE = 0.55                                    # two clips closer than this: same person. Rough
@@ -65,6 +66,8 @@ def vocabulary(lang):
     """Every word of the clips kept in this language, written as cad run compares them (D132). Empty without training data."""
     aside = held_out()
     texts = {c["text"] for path in FOLDER.glob(f"*/lists/{lang}*.jsonl") for line in path.read_text().splitlines() if (c := json.loads(line))["kept"] and c["video"] not in aside}
+    if lang == "fr" and SENTENCES.exists():         # said by the generated voices
+        texts |= {json.loads(line)["text"] for line in SENTENCES.read_text().splitlines()}
     return {w for t in texts for w in scored(t, lang)}
 
 

@@ -12,7 +12,7 @@ from . import speech, store
 RATE = 16000
 SILENCE = 3       # seconds after the recording, as in the app
 WORKERS = max(1, (os.cpu_count() or 2) // 2)   # one per real core
-PARTS = 3         # the clips are split, so that no core waits long for the last ones
+PARTS = WORKERS   # the clips are split, so that every core works even for one play, and none waits long for the last ones
 SOON = 6          # seconds
 SHIFT = 0.07      # seconds added before each new run
 NUMBERS = {"fr": {"1": "une", "10": "dix", "12": "douze", "20": "vingt", "40": "quarante"}, "en": {"10": "ten", "12": "twelve", "20": "twenty"}}
@@ -121,7 +121,7 @@ def computing(version, clips):
 def cache(version, clips):
     """Where what this speech model heard is kept: it gives the same texts each time, so a change of rules needs no new listening."""
     library = store.HOME / "tinyasr-src/target/release/libtinyasr.so"
-    files = store.digest(Path(speech.__file__), library, *speech.kind(version["speech"]).files(version["speech"]["languages"]), *(c["sound"] for c in clips))
+    files = store.digest(Path(speech.__file__), library, *speech.files(version["speech"]), *(c["sound"] for c in clips))
     settings = json.dumps([version["speech"], [c["id"] for c in clips], SHIFT, SILENCE], sort_keys=True)
     return store.LAB / "heard" / hashlib.sha256((files + settings).encode()).hexdigest()[:16]
 
@@ -271,7 +271,7 @@ def run(versions, set_name, runs, progress=lambda done, total: None, vocabulary=
     code = store.code()
     lines = [{"run": run_id, "date": now.isoformat(timespec="minutes"), "version": v["name"],
               "settings": {k: v[k] for k in ("speech", "rules")}, "code": code,
-              "model": store.digest(*speech.kind(v["speech"]).files(v["speech"]["languages"])),
+              "model": store.digest(*speech.files(v["speech"])),
               "recordings": {"set": set_name, "count": len(clips), "id": data}, "device": "computer", "runs": runs,
               # Which training data the words were compared with: the scores by seen and new words only compare with the same one
               "vocabulary": {lang: {"words": len(w), "id": hashlib.sha256(" ".join(sorted(w)).encode()).hexdigest()[:10]} for lang, w in seen.items() if w},
