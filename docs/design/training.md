@@ -2,7 +2,7 @@
 
 For every fine-tuning of the speech model: the French trial first, then the full run and English. What was decided and why is in [decision.md](../decision.md) (D135 to D143). The commands are in the `training` skill (`.claude/skills/training/SKILL.md`), the numbers in `training/runs/<training>.toml`.
 
-**State on 2026-12-29:** the scripts are written and their logic is tested on the user's computer. Nothing has run on a GPU yet: the trial will show what must be corrected here.
+**State on 2026-12-29:** the scripts are written and their logic is tested on the user's computer. The voices were made on a GPU the same day (see the end). No training has run yet: the trial will show what must be corrected here.
 
 ## Words
 
@@ -59,3 +59,12 @@ For every fine-tuning of the speech model: the French trial first, then the full
 ## What we learned
 
 Filled after each training: what worked, what did not, the measured speed and cost.
+
+**French trial, the voices (2026-12-29):** 29,390 clips, 19.6 h, 60 voices, 14,930 sentences, for $1.21 with everything.
+
+- **Less sound than planned:** 19.6 h and not 30 h, because the clips last 2.4 seconds. At 30% of the mix, each one is heard about 7 times in 3,000 steps, not 5: watch the overfitting on generated clips
+- **Speed:** one program uses 15% of an RTX 4090. Three together, 32 clips at a time, use 98% and 17 of 24 GB: 19.6 h of voices in about 56 minutes
+- **Quality:** on 1,000 random clips, Cohere or GigaAM confirm 87%. The others are nearly all another spelling or words that sound the same. The user listened to 25 of the most doubtful: 24 are right, only "SeLoger" is said badly (48 clips)
+- **Renting:** RTX 4090s are rare. Only EU-CZ-1 had one with network storage, and it took several tries. The key needs write access to pods and network volumes
+- **Copying to a data server:** through the user's computer, 0.27 MB/s. Straight from the machine, 1.3 GB in 17 seconds: the data server fetches, with the key of the machine lent by `ssh -o ForwardAgent=SOCKET` from an agent that holds only this key. The machine still gets no key
+- **Lost for nothing:** about 10 minutes of GPU ($0.15) after an installation that failed unseen. `job.py` now watches every long command

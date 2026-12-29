@@ -83,7 +83,7 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 | [YODAS-Granary](https://huggingface.co/datasets/espnet/yodas-granary) French (CC BY 3.0, D110): YouTube audio, already cleaned, texts by Whisper. About 4,300 h and 490 GB in the 815 files we use (`ast`), so 0.11 GB per hour (measured on 2 files, the total is an estimate) | Ordinary French, real voices, real noise | 100 h | 500 h |
 | [YODAS v3](https://huggingface.co/datasets/espnet/yodas3.1): 233 French files of about 8.5 GB, texts about 95% automatic | Real voices saying app names | A few files | To decide after the trial |
 | [Common Voice 28.0 French](https://mozilladatacollective.com/datasets/cmxnx2e4900g107o0qec27lcb) (CC0, 28.6 GB, 1,113 h validated) | Short sentences, many speakers | None (D142) | 100 h |
-| Generated voices | Commands and app names | About 30 h: 2 voices per sentence (D141) | 60 h |
+| Generated voices | Commands and app names | 19.6 h, made on 2026-12-29: 2 voices per sentence (D141) | 60 h |
 
 - **Real voices with app names:** done for the test set, see section 2. For training, the same script can find more, in other videos
 - **Correct texts (D109):** the texts of both sources were written by machines, and TinyASR would learn their mistakes. Cohere Transcribe 2.0 listens to each clip: same words as the transcript, we keep it. If not, GigaAM listens too and decides, word by word if needed (D118). Otherwise we drop the clip. When Whisper and GigaAM agree against Cohere, its small spoken words are kept, and the clip is dropped if only "ne" differs (D119). The kept text needs punctuation for the rules (D77, D82). Neither model is trained or goes in the app
