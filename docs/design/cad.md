@@ -35,6 +35,7 @@ Plays the same recordings to one or several versions, side by side. The others a
 | `sessions` | What the phone saved, training sessions only |
 | `names` | Real voices saying app names |
 | `massive-dev`, `fleurs-dev` | Open French sets, to choose between versions |
+| `youtube-dev` | Fast or noisy French from YouTube, with normal clips of the same videos to compare (D134) |
 | `massive-final`, `fleurs-final` | For the last score only (D125) |
 
 - **Saves:** the scores in `results/lab.jsonl` (in git), the texts in `~/cadence-models/lab/` (never in git)

@@ -10,6 +10,7 @@ from .lab import HESITATIONS, scored, words
 FOLDER = store.HOME / "training/data"               # one folder per work, copied from the server: lists/ and voices/
 # Texts of FLEURS, dev part, and the file where the statistics are saved
 LANGUAGES = {"fr": (store.HOME / "training/validation.txt", "dataset_stats.json"), "en": (store.HOME / "training/validation-en.txt", "dataset_stats-en.json")}
+HELD_OUT = store.HOME / "training/heldout-videos.txt"     # the videos of the test set youtube-dev, never in training (D134)
 APPS = store.REPO / "training/data/apps.txt"
 PER_VIDEO = 120                                      # seconds, over all servers together
 SAME_VOICE = 0.55                                    # two clips closer than this: same person. Rough
@@ -31,12 +32,18 @@ def by_language(folders):
     return dict(sorted(found.items(), reverse=True))
 
 
+def held_out():
+    return {l for l in HELD_OUT.read_text().splitlines() if not l.startswith("#")} if HELD_OUT.exists() else set()
+
+
 def read(folders):
-    """The clips of all the folders together: none twice, and the limit per video on the total (D116)."""
+    """The clips of all the folders together: none twice, none of the videos kept for a test, and the limit per video on the total (D116)."""
     clips, seen, twice, video, over = [], set(), 0, Counter(), 0
     lists = [json.loads(line) for f in folders for path in sorted((f / "lists").glob("*.jsonl")) for line in path.read_text().splitlines()]
     if not lists:
         raise store.Problem(f"No finished list in {', '.join(map(str, folders))}")
+    aside, everything = held_out(), len(lists)
+    lists = [c for c in lists if c["video"] not in aside]
     for c in sorted(lists, key=lambda c: hashlib.sha256(c["id"].encode()).digest()):
         if c["id"] in seen:
             twice += 1
@@ -51,12 +58,13 @@ def read(folders):
         for path in sorted((f / "voices").glob("*.npz")):
             with np.load(path) as z:
                 prints.update(zip(z["ids"].tolist(), z["prints"].astype(np.float32)))
-    return clips, prints, {"twice": twice, "over the limit per video": over}
+    return clips, prints, {"twice": twice, "kept for a test": everything - len(lists), "over the limit per video": over}
 
 
 def vocabulary(lang):
     """Every word of the clips kept in this language, written as cad run compares them (D132). Empty without training data."""
-    texts = {c["text"] for path in FOLDER.glob(f"*/lists/{lang}*.jsonl") for line in path.read_text().splitlines() if (c := json.loads(line))["kept"]}
+    aside = held_out()
+    texts = {c["text"] for path in FOLDER.glob(f"*/lists/{lang}*.jsonl") for line in path.read_text().splitlines() if (c := json.loads(line))["kept"] and c["video"] not in aside}
     return {w for t in texts for w in scored(t, lang)}
 
 
@@ -95,6 +103,7 @@ def actions(texts, apps):
 def describe(clips, prints, validation, apps, act=actions, lang="fr"):
     seconds = lambda some: sum(c["seconds"] for c in some)
     share = lambda part, whole: seconds(part) / seconds(whole) if whole else None
+    size = lambda some: {"hours": seconds(some) / 3600, "clips": len(some)}
     kept = [c for c in clips if c["kept"]]
     if not kept:
         raise store.Problem("No clip was kept")
@@ -103,28 +112,28 @@ def describe(clips, prints, validation, apps, act=actions, lang="fr"):
          "why": {why: share([c for c in clips if c["why"] == why], clips) for why, _ in Counter(c["why"] for c in clips).most_common()},
          "source": {f: share([c for c in kept if c["file"].startswith(f)], kept) for f in sorted({c["file"].split("-")[0] for c in kept})}}
     video = Counter()
-    size = lambda some: {"hours": seconds(some) / 3600, "clips": len(some)}
     for c in kept:
         video[c["video"]] += c["seconds"]
     s |= {"videos": len(video), "biggest_videos": sum(v for _, v in video.most_common(10)) / seconds(kept),
           "voices": voices([prints[c["id"]] for c in kept if c["speech"] >= 1.5 and c["id"] in prints])}
+    biggest = {v for v, _ in video.most_common(10)}
     s["groups"], s["rejected"] = {}, {}
+    s["sizes"] = {"10 biggest videos": size([c for c in kept if c["video"] in biggest])}       # the totals behind the shares
+    s["checked"] = {g: size([c for c in clips if group("Length", c) == g])["hours"] for g, _ in GROUPS["Length"][1]}
     dropped = [c for c in clips if not c["kept"]]
     s["lost"] = {g: share([c for c in dropped if group("Length", c) == g], dropped) for g, _ in GROUPS["Length"][1]}
     for name, (_, limits) in GROUPS.items():
         known = [c for c in kept if group(name, c)]
+        s["sizes"][name] = {g: size([c for c in known if group(name, c) == g]) for g, _ in limits}
         s["groups"][name] = {g: share([c for c in known if group(name, c) == g], known) for g, _ in limits} if known else {}
         if name != "Speed":     # a rejected clip has no text
             s["rejected"][name] = {g: 1 - share([c for c in some if c["kept"]], some) for g, _ in limits
                                    if (some := [c for c in clips if group(name, c) == g])}
     texts = [words(c["text"], lang) for c in kept]
-    s["sizes"] = {"10 biggest videos": size([c for c in kept if c["video"] in biggest])}       # the totals behind the shares
-    s["checked"] = {g: size([c for c in clips if group("Length", c) == g])["hours"] for g, _ in GROUPS["Length"][1]}
     known = {w for t in texts for w in t}
     asked = [w for line in validation for w in words(line, lang)]
     hesitates = [bool(HESITATIONS & set(re.findall(r"\w+", c["text"].lower()))) or any(a == b for a, b in zip(t, t[1:])) for c, t in zip(kept, texts)]
     s |= {"different_words": len(known), "validation_words_seen": sum(w in known for w in asked) / len(asked) if asked else None,
-        s["sizes"][name] = {g: size([c for c in known if group(name, c) == g]) for g, _ in limits}
           "hesitations": sum(hesitates) / len(kept), "validation_words": [sum(w in known for w in asked), len(asked)]}
     s["sizes"]["Hesitations"] = size([c for c, h in zip(kept, hesitates) if h])
     s["actions"] = dict(Counter(a for a in act([c["text"] for c in kept], apps) if a).most_common())
@@ -177,6 +186,7 @@ def sources(lang, folders):
     return {"clips": store.digest(*(p for f in folders for kind in ("lists/*.jsonl", "voices/*.npz") for p in f.glob(kind))),
             "validation words": store.digest(validation) if validation.exists() else None,
             "app names": store.digest(APPS),
+            "videos kept for a test": store.digest(HELD_OUT) if HELD_OUT.exists() else None,
             "rules": store.digest(*(p for part in ("rules", "replay") for p in (code / part / "src/main").rglob("*.kt"))),
             "calculation": store.digest(Path(__file__), Path(__file__).with_name("lab.py"))}
 

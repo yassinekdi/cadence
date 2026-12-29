@@ -89,7 +89,7 @@ class Data(unittest.TestCase):
                 (Path(folder) / name / "lists/a.jsonl").write_text("".join(json.dumps(c) + "\n" for c in clips))
             clips, _, removed = data.read([Path(folder) / "one", Path(folder) / "two"])
             self.assertEqual(len(clips), 2)
-            self.assertEqual(removed, {"twice": 1, "over the limit per video": 1})
+            self.assertEqual(removed, {"twice": 1, "kept for a test": 0, "over the limit per video": 1})
 
     def test_languages_apart(self):
         with tempfile.TemporaryDirectory() as folder:

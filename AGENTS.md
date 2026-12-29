@@ -43,7 +43,7 @@ Cadence (D42), Voice-to-Action (VTA) on Android: control the phone by voice, on-
 
 For any doubt about a sound, whatever the subject (training data, generated voices, test clips), use `cad hear` (D130):
 
-1. Write `~/cadence-models/to-hear/<subject>.json`: a list of `{"id", "sound", "question"}`, with the full path of a WAV and a question answered by yes or no. Only the doubtful clips, plus a few where the models agree
+1. Write `~/cadence-models/to-hear/<subject>.json`: a list of `{"id", "sound", "question"}`, with the full path of a WAV and a question answered by yes or no. Only the doubtful clips, plus a few where the models agree. **Always under 30 clips in all** (D133): automate the rest
 2. Ask the user to run `cad hear`. It asks everything that waits, one clip at a time
 3. Read `~/cadence-models/to-hear/<subject>.answers.json`: true, false, or a remark that they typed
 
@@ -56,5 +56,5 @@ Do this in the same turn, for every new session (D91):
 1. `cad phone` shows which set it was drawn for (D92): "set aside" is the test set, "usable" is training
 2. **Test set:** ask the user to run `cad label` (D93). Never read these sessions, `labels-test.json`, or what the models wrote for them in `~/cadence-models/lab/sessions/`. Only look at the scores of `cad phone`
 3. **Training:** compare what the models write (`cad/listen.py`), and add what was really said and the expected actions to `~/cadence-models/collected/labels.json`, in the format already there. The user can also do it with `cad label <session>`
-4. **Training:** show the user every doubtful sentence and let them decide. Never guess. Also let them check a few where the models agree: they can all be wrong
+4. **Training:** show the user every doubtful sentence and let them decide. Never guess. Also let them check a few where the models agree: they can all be wrong. Under 30 in all (D133): the most doubtful first
 5. Texts and sound stay in `~/cadence-models/`, never in git, until Q12 is settled
