@@ -7,7 +7,7 @@ JOB gets clips/*.mp3 as they are, and list.jsonl at the end: a work with a list 
 again and keeps the clips already there. The key of the site never goes to the server, only this link.
 
 It is forbidden to look for who the speakers are or to share the clips again: the list only has a short code for each voice."""
-import argparse, csv, hashlib, io, json, shutil, tarfile, time, urllib.request
+import argparse, csv, hashlib, io, json, shutil, tarfile, time, urllib.request, unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -54,6 +54,11 @@ def key(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def tidy(text):
+    """One way to write each letter: 1% of the texts have "é" in two characters (e + accent), and 11% have ’ for '."""
+    return " ".join(unicodedata.normalize("NFC", text).replace("’", "'").split())
+
+
 def choose(rows, seconds, hours, short):
     """The clips to keep. The order comes from their name: nobody picks, and a second run gives the same. Each sentence once.
     short: hours that should come from clips under 3 seconds, which ordinary French lacks."""
@@ -73,7 +78,7 @@ def choose(rows, seconds, hours, short):
             voices[r["client_id"]] += 1
             said.add(sentence)
             total += seconds[r["path"]]
-            out.append({"id": r["path"].removesuffix(".mp3"), "file": r["path"], "seconds": seconds[r["path"]], "text": r["sentence"].strip(), "voice": key(r["client_id"])[:12]})
+            out.append({"id": r["path"].removesuffix(".mp3"), "file": r["path"], "seconds": seconds[r["path"]], "text": tidy(r["sentence"].strip()), "voice": key(r["client_id"])[:12]})
     return out
 
 
