@@ -198,6 +198,12 @@ def score(heard):
     new = {} if not known else {"words_new": sum(len(h["new"]) for h in known) // n, "words_seen": sum(h["said"] - len(h["new"]) for h in known) // n,
                                 "words_new_right": [sum(i in h["new"] for h in known if h["run"] == r for i in h["words"]) for r in runs],
                                 "words_seen_right": [sum(i not in h["new"] for h in known if h["run"] == r for i in h["words"]) for r in runs]}
+    groups = {}
+    for name, g in sorted({(name, g) for h in heard for name, g in h.get("groups", {}).items() if g}):
+        those = [h for h in heard if h["groups"].get(name) == g]
+        groups.setdefault(name, {})[g] = {"words": sum(h["said"] for h in those) // n, "right": [sum(len(h["words"]) for h in those if h["run"] == r) for r in runs]}
+    if groups:
+        new["groups"] = groups
     return {**new, "words": total(lambda h: h["said"]) // n, "words_right": each(lambda h: len(h["words"])),
             "commands": total(lambda h: h["expected"]) // n, "commands_right": each(lambda h: len(h["right"])),
             "wrong_actions": each(lambda h: len(h["wrong"])), "word_at": middle(times("words")), "action_at": middle(times("right"))}
@@ -217,8 +223,9 @@ def understood(clips, versions):
     return left
 
 
-def run(versions, set_name, runs, progress=lambda done, total: None, vocabulary=lambda lang: set()):
-    """{version name: heard}, and the lines for the history. vocabulary: gives the words of the training data in a language."""
+def run(versions, set_name, runs, progress=lambda done, total: None, vocabulary=lambda lang: set(), groups=lambda clips: {}):
+    """{version name: heard}, and the lines for the history. vocabulary: gives the words of the training data in a language.
+    groups: gives the groups of each clip, by speed, noise and length."""
     clips = understood(store.recordings(set_name), versions)
     if not (store.LAB / "apps.json").exists():
         raise store.Problem(f"The list of apps is missing: {store.LAB / 'apps.json'}")
@@ -247,12 +254,14 @@ def run(versions, set_name, runs, progress=lambda done, total: None, vocabulary=
     for name, folder in folders.items():
         heard[name] = [h for r in range(runs) for h in json.loads((folder / f"{r}.json").read_text())]
     by_id = {c["id"]: c for c in clips}
+    in_groups = groups(clips)
     seen = {lang: vocabulary(lang) for lang in sorted({c["lang"] for c in clips})}
     for v in versions:
         heard[v["name"]].sort(key=lambda h: (h["run"], h["id"]))
         act(v, heard[v["name"]], clips)
         for h in heard[v["name"]]:
             judge(v, by_id[h["id"]], h, seen[by_id[h["id"]]["lang"]])
+            h["groups"] = in_groups.get(h["id"], {})
 
     now = datetime.now()
     run_id = now.strftime("%Y%m%d-%H%M%S")

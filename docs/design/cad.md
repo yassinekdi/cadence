@@ -39,7 +39,8 @@ Plays the same recordings to one or several versions, side by side. The others a
 
 - **Saves:** the scores in `results/lab.jsonl` (in git), the texts in `~/cadence-models/lab/` (never in git)
 - **Colours:** green or red only when every run agrees
-- **Seen in training, never seen:** the right words, split by whether the word is in the training texts copied to the computer (D132). Never seen shows if a version can write new words. The list grows with the data, so compare versions inside the same run. Not shown for `names`
+- **Seen in training, never seen:** the right words, split by whether the word is in the training texts copied to the computer (D132). Never seen shows if a version can write new words. The list grows with the data, so compare versions inside the same run. Not shown for `names`, `sessions` and the `final` sets
+- **Background, length, speed:** the right words in each group, with the same groups and the same measures as `cad data` (D132). A line in grey, here or for the words never seen, has under 300 words: too few to conclude. The first run on a set measures its clips, about a minute, then keeps the result in `~/cadence-models/lab/measures/`. Not shown for `names`, `sessions` and the `final` sets
 
 ### `cad history [version]`
 

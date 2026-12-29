@@ -263,13 +263,16 @@ def transcribe(root, work, name, gguf, clips, threads, lang, *options):
 # ---------------------------------------------------------------- the measures
 
 class Measures:
-    def __init__(self, root, threads):
-        import onnxruntime as ort, sherpa_onnx
+    def __init__(self, root, threads, voices=True):
+        import onnxruntime as ort
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1
         self.vad = ort.InferenceSession(str(root / "models/speech.onnx"), options, providers=["CPUExecutionProvider"])
         options.intra_op_num_threads = threads
         self.dnsmos = ort.InferenceSession(str(root / "models/noise.onnx"), options, providers=["CPUExecutionProvider"])
+        if not voices:      # cad run only measures the speech and the noise
+            return
+        import sherpa_onnx
         voice = sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(root / "models/voice.onnx"), num_threads=threads)
         self.voice = sherpa_onnx.SpeakerEmbeddingExtractor(voice)
 

@@ -12,7 +12,7 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 from rich.text import Text
-from . import data as training, hear as ears, label as labels, lab, phone as pixel, store
+from . import categories, data as training, hear as ears, label as labels, lab, phone as pixel, store
 
 LANGUAGES = {"fr": "French", "en": "English"}
 MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
@@ -85,6 +85,9 @@ def difference(runs):
     return f"{text} [{SOFT}](not in every run)[/]" if len(runs) > 1 else text
 
 
+ENOUGH = 300        # words: under that, a group can be 3 points off by chance alone
+
+
 def summary(heard, lines):
     names = [l["version"] for l in lines]
     speeches = [l["settings"]["speech"] for l in lines]
@@ -97,23 +100,34 @@ def summary(heard, lines):
             s, cell = l["scores"], show(l["scores"])
             if better and s is not first:
                 key, sign = better
-                a, b = (first[key], s[key]) if sign > 0 else ([-v for v in first[key]], [-v for v in s[key]])
+                a, b = ([sign * v for v in (key(x) if callable(key) else x[key])] for x in (first, s))
                 cell = f"[{GOOD}]{cell}[/]" if min(b) > max(a) else f"[{BAD}]{cell}[/]" if max(b) < min(a) else cell
             cells.append(cell)
         t.add_row(label, *cells)
+    def part(label, total, right):
+        """The right words in a part of the recordings: in grey when there are too few to conclude."""
+        result = lambda s: spread(right(s), every(total, right(s)))
+        if total >= ENOUGH:
+            row(f"{label} [{SOFT}](of {total})[/]", result, (right, 1))
+        else:
+            row(f"[{SOFT}]{label} (of {total}), too few[/]", lambda s: f"[{SOFT}]{result(s)}[/]")
     for key in dict.fromkeys(k for x in speeches for k in x):   # what makes the versions different
         if len({str(x.get(key)) for x in speeches}) > 1:
             t.add_row("Low CPU mode" if key == "low_cpu" else key.replace("_", " ").capitalize(), *(said(x.get(key)) for x in speeches))
     row(f"Right words [{SOFT}](of {first['words']})[/]", lambda s: spread(s["words_right"], every(s["words"], s["words_right"])), ("words_right", 1))
     for label, key in (("seen in training", "words_seen"), ("never seen", "words_new")):
         if first.get(key):
-            row(f"  {label} [{SOFT}](of {first[key]})[/]", lambda s: spread(s[f"{key}_right"], every(s[key], s[f"{key}_right"])), (f"{key}_right", 1))
+            part(f"  {label}", first[key], lambda s: s[f"{key}_right"])
     row(f"Right commands [{SOFT}](of {first['commands']})[/]", lambda s: spread(s["commands_right"], every(s["commands"], s["commands_right"])), ("commands_right", 1))
     row("Wrong actions, of those that ran", lambda s: spread(s["wrong_actions"], ran(s)), ("wrong_actions", -1))
     if len(names) > 1:
         t.add_section()
         for label, key in (("Right word written", "words"), ("Right action", "right")):
             t.add_row(label, f"[{SOFT}]reference[/]", *(difference(lab.gaps(heard[names[0]], heard[n], key)) for n in names[1:]))
+    for name, groups in first.get("groups", {}).items():
+        t.add_section()
+        for g in (g for g, _ in training.GROUPS[name][1] if g in groups):
+            part(f"{name}: {g}", groups[g]["words"], lambda s: s["groups"][name][g]["right"])
     t.add_section()
     row("Computing, share of the time", lambda s: f"{s['computing']:.0%}")
     return t
@@ -173,7 +187,8 @@ def run(versions: Annotated[list[str], typer.Argument(help="Files of versions/, 
         with Progress(SpinnerColumn(style="cyan"), TextColumn("{task.description}"), BarColumn(complete_style="cyan"), TextColumn("{task.percentage:.0f}%"),
                       TimeElapsedColumn(), console=screen, transient=True) as bar:
             task = bar.add_task("Listening", total=None)
-            heard, lines = lab.run(chosen, recordings, runs, lambda done, total: bar.update(task, completed=done, total=total), training.vocabulary)
+            heard, lines = lab.run(chosen, recordings, runs, lambda done, total: bar.update(task, completed=done, total=total), categories.vocabulary(recordings),
+                                  lambda clips: categories.groups(recordings, clips))
         clips = store.recordings(recordings)
     except store.Problem as problem:
         fail(problem)

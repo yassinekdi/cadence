@@ -2,6 +2,7 @@
 import json, tempfile, unittest
 from pathlib import Path
 from . import data, hear
+from .categories import split
 from .label import parts, within
 from .phone import compare, delays, missed, read, state
 from .speech import Growing
@@ -83,6 +84,14 @@ class Lab(unittest.TestCase):
         h = heard([])
         judge(VERSION, self.clip, h)
         self.assertNotIn("words_new", score([h]))       # no training data: nothing to compare with
+
+    def test_right_words_by_group(self):
+        h = {"id": "a", "run": 0, "said": 4, "words": {0: 1.0}, "expected": 0, "right": {}, "wrong": [], "groups": {"Speed": "fast", "Length": None}}
+        s = score([h, {**h, "id": "b", "words": {}}, {**h, "id": "c", "groups": {"Speed": "slow"}}])
+        self.assertEqual(s["groups"], {"Speed": {"fast": {"words": 8, "right": [1]}, "slow": {"words": 4, "right": [1]}}})
+
+    def test_the_final_sets_give_one_score(self):
+        self.assertEqual([split(s) for s in ("fleurs-dev", "noisy", "fleurs-final", "names", "sessions")], [True, True, False, False, False])
 
     def test_the_same_command_twice(self):
         back = lambda at: {"action": "go_back", "at": at}
