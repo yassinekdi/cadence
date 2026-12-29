@@ -211,7 +211,7 @@ Basis: a [published run](https://arxiv.org/pdf/2310.11230) of a similar size pro
 ## 9. What the user does
 
 1. Before the trial: read a short list of sentence models, listen to under 30 generated clips with `cad hear` (D133)
-2. Create the RunPod account and add the money: done, $20 loaded on 2026-12-29. The limit of the trial stays $15 (D139), so it stops at $7 left. The agent never handles payment
+2. Create the RunPod account and add the money: done, $20 loaded on 2026-12-29. The trial stops at $5 left, unless a run is about to end (D145). The agent never handles payment
 3. Say yes to the trial, then separately to the full run
 4. Before the full run: record about 30 sentences, and label the 4 sessions set aside
 5. Plug in the Pixel after the trial, and try the new model after the full run

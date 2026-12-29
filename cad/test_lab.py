@@ -228,6 +228,11 @@ class Training(unittest.TestCase):
     def test_money_and_crashes(self):
         self.assertEqual(self.codes(money=[15, 1.9]), ["money"])
         self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], money=[15, 2.1], ended=None), ["forecast"])
+        self.s = self.s | {"budget": {"dollars": 15, "stop_at": 5, "to_finish": 1}}             # these two steps leave 2,749 s to run: $0.76
+        self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], money=[20, 4.9]), [])
+        self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], money=[20, 5.2]), [])
+        self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], money=[20, 4.5]), ["money", "forecast"])      # it would end under $4
+        self.assertEqual(self.codes(money=[20, 4.9]), ["money"])
         self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], ended=1), ["crash"])
         self.assertEqual(self.codes(loss=[.5, float("nan")]), ["crash"])
         self.assertEqual(self.codes(new=[.5, .4], seen=[.5, .4], now=9000.0), ["quiet"])

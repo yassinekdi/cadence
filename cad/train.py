@@ -117,11 +117,14 @@ def problems(s, state, now=None):
     now, w, found = now or time.time(), s["watch"], []
     if state["money"]:
         balance, per_hour = state["money"][-1]["balance"], state["money"][-1]["per_hour"]
-        if balance <= s["budget"]["stop_at"]:
-            found.append((None, "money", f"${balance:.2f} left, the limit is ${s['budget']['stop_at']}"))
         waits = [t for r in state["runs"].values() if (t := left(r))]
-        if waits and balance - per_hour * max(waits) / 3600 < s["budget"]["stop_at"]:
-            found.append((None, "forecast", f"The runs would end with ${balance - per_hour * max(waits) / 3600:.2f}, under the limit of ${s['budget']['stop_at']}"))
+        limit, extra = s["budget"]["stop_at"], s["budget"].get("to_finish", 0)
+        end = balance - per_hour * max(waits) / 3600 if waits else balance
+        nearly = bool(waits) and balance - end <= extra and end >= limit - extra      # a run about to end is not cut (D145)
+        if balance <= limit and not nearly:
+            found.append((None, "money", f"${balance:.2f} left, the limit is ${s['budget']['stop_at']}"))
+        if waits and end < limit and not nearly:
+            found.append((None, "forecast", f"The runs would end with ${end:.2f}, under the limit of ${s['budget']['stop_at']}"))
     for name, run in state["runs"].items():
         if run["ended"]:
             found.append((name, "crash", f"Stopped with code {run['ended']} at step {step(run)}"))

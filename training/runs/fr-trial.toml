@@ -6,8 +6,9 @@ checkpoint = "fr-de"
 today = "v0"                 # the version to beat
 
 [budget]
-dollars = 15                 # at most for this training (D139). The user loaded $20, auto-pay must be off
-stop_at = 7                  # dollars left on the account, so $13 spent: copy the checkpoints, delete the machines
+dollars = 20                 # loaded on RunPod on 2026-12-29, auto-pay must be off
+stop_at = 5                  # dollars left on the account: copy the checkpoints, delete the machines (D145)
+to_finish = 1                # unless the runs end for $1 more at most: then they finish. Never under $4
 hours = 12                   # a machine stops by itself after this, even if nobody watches
 
 [data]

@@ -148,6 +148,7 @@ One entry per decision, newest at the bottom. If a decision changes, add a new e
 | D142 | 2026-12-29 | Common Voice is not in the trial. The user creates the account now, for the full run and for English | Nothing in the trial depends on it, and the generated commands already bring short clips | Active |
 | D143 | 2026-12-29 | A new session runs the trial, from the `training` skill, with subagents for separate tasks. The session that prepared it does not | The runs are long: the context must stay small | Active |
 | D144 | 2026-12-29 | 100 h of Common Voice French are prepared on `nutristory`, in `/root/cadence`, for the full run. The archive (31 GB) is read once and never stored. English comes later (D131). Completes D142 | Its English work is finished and `maystro` is busy. The training data stays off the user's computer (D104) | Active |
+| D145 | 2026-12-29 | $20 are loaded for the trial, and it stops at $5 left instead of $2. A run that is nearly finished may end first. Refines D139 | $15 stay the normal limit, but a run at 99% is not thrown away to save a few cents | Active |
 
 ## Open
 
