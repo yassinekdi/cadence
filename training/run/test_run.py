@@ -75,6 +75,13 @@ class Voices(unittest.TestCase):
         todo = [("1", "Ouvre Uber.", 0, "train"), ("2", "Surplus", 0, "train")]
         self.assertEqual([t[0] for t in voices.same(todo, {"Uber": "ubère", "Plus": "plusse"})], ["2"])
 
+    def test_each_name_has_its_own_way(self):
+        how = voices.chosen({"Google": "gougueule", "Google Maps": "gougueule mapse", "BeReal": "bi rile"}, ["Google", "BeReal"])
+        self.assertEqual(voices.spelled("Google, Google Maps, BeReal", how), "gougueule, Google Maps, bi rile")
+        row = lambda kind, cohere, gigaam=None: {"name": "Disney Plus", "kind": kind, "cohere": cohere, "gigaam": gigaam}
+        self.assertEqual(voices.understood([row("written", "Ouvre Disney+."), row("written", "Ouvre dix nez", "ouvre dix"), row("spelled", "Ouvre", "ouvre disney plus")]),
+                         {"Disney Plus": {"written": 0.5, "spelled": 1.0}})
+
     def test_programs_share_the_work(self):
         parts = [voices.share(list(range(10)), f"{k}/3") for k in (1, 2, 3)]
         self.assertEqual(sorted(sum(parts, [])), list(range(10)))
