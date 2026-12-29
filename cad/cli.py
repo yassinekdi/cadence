@@ -13,6 +13,7 @@ from rich.table import Table
 from rich.text import Text
 from . import data as training, hear as ears, label as labels, lab, phone as pixel, store
 
+LANGUAGES = {"fr": "French", "en": "English"}
 MAIN, GOOD, BAD, SOFT = "bold cyan", "green", "red", "bright_black"
 screen = Console(highlight=False)
 app = typer.Typer(add_completion=False, rich_markup_mode="rich", context_settings={"help_option_names": ["-h", "--help"]},
@@ -326,22 +327,30 @@ def phone(device: Annotated[str | None, typer.Option("--device", help="Another d
 def data(folders: Annotated[list[str] | None, typer.Argument(help="Works copied from the servers, in ~/cadence-models/training/data. Without it: all of them, French and English apart")] = None):
     """Describe the training data: how much was kept, and whether it is varied enough."""
     try:
-        with screen.status("Reading the lists", spinner_style="cyan"):
+        with screen.status("Looking for new results", spinner_style="cyan") as status:
             there = [training.FOLDER / f for f in folders] if folders else sorted(p.parent for p in training.FOLDER.glob("*/lists"))
             if not there:
                 raise store.Problem(f"Nothing in {training.FOLDER} yet")
-            store.build_rules()
-            found = [(lang, training.report(lang, works)) for lang, works in training.by_language(there).items()]
+            found = []
+            for lang, works in training.by_language(there).items():
+                path, s, now, changed = training.saved(lang, works, everything=not folders)
+                if changed:
+                    status.update(f"{LANGUAGES[lang]}: calculating ({', '.join(changed)})")
+                    store.build_rules()
+                    s = training.report(lang, works, path, now)
+                found.append((lang, s, changed))
     except store.Problem as problem:
         fail(problem)
-    for lang, s in found:
+    for lang, s, changed in found:
         describe_data(lang, s)
+        when = datetime.fromisoformat(s["calculated"]).strftime("%d %b %H:%M")
+        screen.print(Text(f"Calculated now. New: {', '.join(changed)}" if changed else f"Up to date: nothing new since {when}", style=SOFT))
 
 
 def describe_data(lang, s):
     percent = lambda v: "-" if v is None else f"{v:.0%}"
     parts = lambda d: "  ".join(f"{k} {percent(v)}" for k, v in d.items()) or "-"
-    t = table((f"Training data, {'French' if lang == 'fr' else 'English'}", "left"), ("", "left"))
+    t = table((f"Training data, {LANGUAGES[lang]}", "left"), ("", "left"))
     t.add_row("Kept", f"[{MAIN}]{percent(s['kept'])}[/] of the hours: {s['hours_kept']:.2f} h of {s['hours_checked']:.2f} h, {s['clips']} clips")
     t.add_row("Why", parts(s["why"]))
     t.add_row("Source", parts(s["source"]))

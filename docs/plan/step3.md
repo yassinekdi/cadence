@@ -92,7 +92,7 @@ Expected actions for open recordings: what the Kotlin rules do on the true text 
 - **Voices:** Piper on the data server, then Qwen3-TTS (Apache 2.0) on the GPU, with invented voices. No real person is cloned. Piper says "WhatsApp" badly, so the user listens to about 60 names before we generate the rest
 - No copying of sentences from the test sets. A script removes them without showing the frozen set
 - No other YouTube or MP3 audio: rights unclear
-- **Statistics (D107):** the preparation script writes `dataset_stats.json`, and `cad data` shows it: per source, the hours, length of clips, number of voices, noise level, share of commands, count per action and per app name, and share of clips rejected
+- **Statistics (D107):** the preparation script writes `dataset_stats.json`, and `cad data` shows it: per source, the hours, length of clips, number of voices, noise level, share of commands, count per action and per app name, and share of clips rejected. The result is kept with a fingerprint of what it comes from (lists, voices, validation words, app names, rules, calculation): `cad data` shows it at once when nothing changed, and calculates again only the language that has something new
 - **Is the data varied? (D112)** Starting limits, adjusted after the first hour. The same numbers are computed on the user's training sessions, on their computer, to compare. Validation scores are split by the same groups. Accents and age are not measured
 
 | Measure | Alert |

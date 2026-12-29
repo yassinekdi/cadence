@@ -1,6 +1,8 @@
 """Describes the training data (D107) and says if it is varied enough (D112), from the lists written by training/data/prepare.py."""
 import hashlib, json, re, subprocess
 from collections import Counter
+from datetime import datetime
+from pathlib import Path
 import numpy as np
 from . import store
 from .lab import HESITATIONS, words
@@ -135,10 +137,34 @@ def alerts(s):
     return found
 
 
-def report(lang, folders):
-    validation, stats = LANGUAGES[lang]
+def sources(lang, folders):
+    """A fingerprint of everything the statistics depend on. By content: a copy from a server changes the dates."""
+    validation, code = LANGUAGES[lang][0], store.REPO / "app"
+    return {"clips": store.digest(*(p for f in folders for kind in ("lists/*.jsonl", "voices/*.npz") for p in f.glob(kind))),
+            "validation words": store.digest(validation) if validation.exists() else None,
+            "app names": store.digest(APPS),
+            "rules": store.digest(*(p for part in ("rules", "replay") for p in (code / part / "src/main").rglob("*.kt"))),
+            "calculation": store.digest(Path(__file__), Path(__file__).with_name("lab.py"))}
+
+
+def saved(lang, folders, everything=True):
+    """Where the statistics are kept, the ones there, and what changed since: nothing when they are up to date."""
+    name = Path(LANGUAGES[lang][1])
+    path = folders[0].parent / (name if everything else f"{name.stem}-only-{'+'.join(sorted(f.name for f in folders))}.json")
+    try:
+        old = json.loads(path.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        old = {}
+    now, before = sources(lang, folders), old.get("sources")
+    return path, old, now, [k for k in now if now[k] != before.get(k)] if before else ["first time"]
+
+
+def report(lang, folders, path, now):
+    """Calculates the statistics and keeps them, with the fingerprint taken before the lists were read."""
+    validation = LANGUAGES[lang][0]
     clips, prints, removed = read(folders)
     apps = [a for a in APPS.read_text().splitlines() if a and not a.startswith("#")]
-    s = describe(clips, prints, validation.read_text().splitlines() if validation.exists() else [], apps, lang=lang) | {"removed": removed}
-    store.save(folders[0].parent / stats, s)
+    s = describe(clips, prints, validation.read_text().splitlines() if validation.exists() else [], apps, lang=lang)
+    s |= {"removed": removed, "sources": now, "calculated": datetime.now().isoformat(timespec="minutes")}
+    store.save(path, s)
     return s

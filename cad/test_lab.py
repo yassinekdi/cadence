@@ -1,7 +1,7 @@
 """uv run python -m unittest cad.test_lab"""
 import json, tempfile, unittest
 from pathlib import Path
-from . import hear
+from . import data, hear
 from .label import parts, within
 from .phone import compare, delays, missed, read, state
 from .speech import Growing
@@ -150,6 +150,23 @@ class Phone(unittest.TestCase):
         self.assertEqual((s["late"], s["texts"]), (0, 1))
         good, bad = delays([s])
         self.assertEqual((len(good), bad), (1, 1))
+
+    def test_statistics_are_kept_until_something_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder) / "french"
+            for name in ("lists/fr000-00000000.jsonl", "voices/fr000-00000000.npz"):
+                (work / name).parent.mkdir(parents=True)
+                (work / name).write_text("one")
+            path, _, now, changed = data.saved("fr", [work])
+            self.assertEqual(changed, ["first time"])
+            path.write_text(json.dumps({"clips": 1}))       # written before the fingerprints existed
+            self.assertEqual(data.saved("fr", [work])[3], ["first time"])
+            path.write_text(json.dumps({"clips": 1, "sources": now}))
+            (work / "lists/fr000-00000000.jsonl").touch()
+            self.assertEqual(data.saved("fr", [work])[1:], ({"clips": 1, "sources": now}, now, []))
+            self.assertNotEqual(data.saved("fr", [work], everything=False)[0], path)
+            (work / "lists/fr000-00000001.jsonl").write_text("two")
+            self.assertEqual(data.saved("fr", [work])[3], ["clips"])
 
 
 if __name__ == "__main__":
